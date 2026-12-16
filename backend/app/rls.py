@@ -24,7 +24,7 @@ from .config import RLS_ENABLED
 
 # Tenant tables keyed directly by org_id. Child tables (injects, timeline_events,
 # …) inherit isolation through their parents plus the app's own scoping.
-_TENANT_TABLES = ("users", "environments", "scenarios", "sessions", "audit_logs")
+_TENANT_TABLES = ("users", "environments", "scenarios", "sessions", "audit_logs", "llm_usage", "ai_drafts")
 
 
 def _is_postgres(bind) -> bool:
