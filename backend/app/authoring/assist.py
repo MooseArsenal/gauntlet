@@ -152,11 +152,14 @@ def _extract_json(text: str) -> str:
 # public entry point
 # --------------------------------------------------------------------------- #
 def generate_inject(phase: str = "", technique: str = "", org: str = "the organization",
-                    asset: dict | None = None, brief: str = "") -> dict:
-    """Return ``{"inject": {...}, "generator": "template"|"anthropic"}``."""
+                    asset: dict | None = None, brief: str = "", allow_llm: bool = True) -> dict:
+    """Return ``{"inject": {...}, "generator": "template"|"anthropic"}``.
+
+    ``allow_llm=False`` forces the deterministic template (used for tenants
+    that may not spend the deployment's LLM key)."""
     guard_brief(brief)
     asset = asset or {"code": "", "name": "an in-scope host"}
-    if llm_enabled():
+    if allow_llm and llm_enabled():
         via_llm = _provider_inject(phase, technique, org, asset, brief)
         if via_llm is not None:
             return {"inject": via_llm, "generator": os.environ.get("GAUNTLET_LLM_PROVIDER", "llm")}

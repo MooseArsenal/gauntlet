@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from .. import audit, entitlements, models, schemas
 from ..database import get_db
-from ..security import get_current_user, require_role
+from ..instance import require_operator_admin
+from ..security import get_current_user
 
 router = APIRouter(tags=["license"])
 
@@ -21,7 +22,7 @@ def license_status(user: models.User = Depends(get_current_user), db: Session = 
 
 @router.post("/api/admin/license")
 def install_license(payload: schemas.LicenseIn, request: Request,
-                    admin: models.User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+                    admin: models.User = Depends(require_operator_admin), db: Session = Depends(get_db)):
     try:
         p = entitlements.parse(payload.token)
     except entitlements.LicenseError as exc:
@@ -34,7 +35,7 @@ def install_license(payload: schemas.LicenseIn, request: Request,
 
 
 @router.delete("/api/admin/license", status_code=204)
-def remove_license(request: Request, admin: models.User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+def remove_license(request: Request, admin: models.User = Depends(require_operator_admin), db: Session = Depends(get_db)):
     entitlements.store_token(db, None)
     audit.record(db, "license.remove", request=request, user=admin, commit=False)
     db.commit()
@@ -43,7 +44,7 @@ def remove_license(request: Request, admin: models.User = Depends(require_role("
 
 @router.post("/api/admin/license/revocations")
 def install_revocations(payload: schemas.LicenseIn, request: Request,
-                        admin: models.User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+                        admin: models.User = Depends(require_operator_admin), db: Session = Depends(get_db)):
     """Install a signed revocation list (GR1). A revoked licence degrades to
     Community at once; the list stays until replaced or removed."""
     try:
@@ -58,7 +59,7 @@ def install_revocations(payload: schemas.LicenseIn, request: Request,
 
 
 @router.delete("/api/admin/license/revocations", status_code=204)
-def remove_revocations(request: Request, admin: models.User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+def remove_revocations(request: Request, admin: models.User = Depends(require_operator_admin), db: Session = Depends(get_db)):
     entitlements.store_revocations(db, None)
     audit.record(db, "license.revocations.remove", request=request, user=admin, commit=False)
     db.commit()

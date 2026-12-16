@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit, models, oidc, schemas, security
 from ..audit import client_ip
-from ..config import LOGIN_ACCOUNT_MAX_ATTEMPTS, OIDC_ENABLED, REGISTER_MAX_PER_WINDOW
+from ..config import ALLOW_REGISTRATION, IS_PROD, LOGIN_ACCOUNT_MAX_ATTEMPTS, OIDC_ENABLED, REGISTER_MAX_PER_WINDOW
 from ..database import get_db
 from ..security import (
     create_token,
@@ -58,6 +58,11 @@ def _email_taken(db: Session, email: str) -> bool:
 @router.post("/register", response_model=schemas.TokenOut, status_code=201)
 def register(payload: schemas.RegisterIn, request: Request, db: Session = Depends(get_db)):
     """Create a new organisation and its first user (an admin)."""
+    if not ALLOW_REGISTRATION and db.execute(
+            select(func.count()).select_from(models.Organization)).scalar_one() > 0:
+        raise HTTPException(status.HTTP_403_FORBIDDEN,
+                            "self-service registration is disabled on this deployment; "
+                            "ask an administrator for an invitation")
     reg_key = f"reg|{client_ip(request)}"
     if throttle.retry_after(reg_key) > 0:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
@@ -295,14 +300,22 @@ def oidc_config():
     return {"enabled": OIDC_ENABLED}
 
 
+_OIDC_COOKIE = "gauntlet_oidc"
+
+
 @router.get("/oidc/login")
 def oidc_login():
     if not OIDC_ENABLED:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "SSO is not configured")
+    import secrets as _secrets
+    binder = _secrets.token_urlsafe(24)
     try:
-        return RedirectResponse(oidc.authorization_url(), status_code=302)
+        resp = RedirectResponse(oidc.authorization_url(binder), status_code=302)
     except oidc.OidcError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc))
+    resp.set_cookie(_OIDC_COOKIE, binder, max_age=600, httponly=True, samesite="lax",
+                    secure=IS_PROD, path="/api/auth/oidc")
+    return resp
 
 
 @router.get("/oidc/callback")
@@ -313,7 +326,7 @@ def oidc_callback(code: str = "", state: str = "", request: Request = None,
     if not code or not state:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "missing code or state")
     try:
-        claims = oidc.complete_login(code, state)
+        claims = oidc.complete_login(code, state, request.cookies.get(_OIDC_COOKIE) if request else None)
     except oidc.OidcError as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc))
     user = _sso_user(db, claims)

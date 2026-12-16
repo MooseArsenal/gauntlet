@@ -126,7 +126,7 @@ def export_org(db: Session, org_id: int) -> dict:
 
     return {
         "organization": dump(org),
-        "users": [dump(u, drop=("password_hash", "mfa_secret")) for u in rows(models.User, org_id=org_id)],
+        "users": [dump(u, drop=("password_hash", "mfa_secret", "mfa_pending_secret")) for u in rows(models.User, org_id=org_id)],
         "environments": [dump(e) for e in rows(models.Environment, org_id=org_id)],
         "scenarios": [dump(s) for s in rows(models.Scenario, org_id=org_id)],
         "objectives": [dump(o) for sid in scn_ids for o in rows(models.Objective, scenario_id=sid)],

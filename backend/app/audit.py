@@ -5,7 +5,7 @@ from fastapi import Request
 from sqlalchemy.orm import Session
 
 from . import models
-from .config import TRUST_PROXY
+from .config import TRUST_PROXY, TRUSTED_PROXY_HOPS
 
 
 def client_ip(request: Request | None) -> str:
@@ -13,9 +13,11 @@ def client_ip(request: Request | None) -> str:
     if request is None:
         return ""
     if TRUST_PROXY:
-        fwd = request.headers.get("x-forwarded-for", "")
-        if fwd:
-            return fwd.split(",")[0].strip()
+        # Our own proxies append to the right; anything left of that is
+        # whatever the client sent and must not key throttles or audit rows.
+        parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if len(parts) >= TRUSTED_PROXY_HOPS:
+            return parts[-TRUSTED_PROXY_HOPS]
     return request.client.host if request.client else ""
 
 

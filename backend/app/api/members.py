@@ -68,6 +68,9 @@ def update_member(member_id: int, payload: schemas.MemberUpdateIn, request: Requ
         setattr(u, k, v)
     if deactivating:
         security.revoke_all_refresh(db, u.id)  # a leaver's sessions end now, not at token expiry
+    if deactivating or demoting:
+        from .. import partner
+        partner.disable_shadows(db, u)  # ...and so does their access to client organisations
     audit.record(db, "members.update", request=request, user=admin,
                  detail={"member": u.email, **changes}, commit=False)
     db.commit()

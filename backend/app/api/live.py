@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from .. import models, schemas, ws
+from .. import config, instance, models, schemas, ws
 from ..config import MAX_AUTHORIZATION_TTL_MIN
 from ..database import get_db
 from ..engine import range_adapter
@@ -24,8 +24,18 @@ router = APIRouter(prefix="/api/sessions", tags=["live"])
 LIVE_MODES = ("sandbox", "real_time")
 
 
+def _real_range() -> bool:
+    """True when live injects execute against real infrastructure (Caldera /
+    Atomic Red Team) rather than the built-in simulation."""
+    return config.RANGE_ADAPTER != "simulation"
+
+
 def _target_in_scope(scope: list, target: str) -> bool:
-    return "*" in (scope or []) or (target in (scope or []))
+    # A wildcard grant is fine for the simulation; against a real range every
+    # target must be named explicitly in the authorization.
+    if "*" in (scope or []) and not _real_range():
+        return True
+    return target in (scope or [])
 
 
 def _authorization_error(session: models.Session, target: str) -> str | None:
@@ -50,6 +60,11 @@ def authorize_session(
     db: Session = Depends(get_db),
 ):
     s = scope_or_404(db.get(models.Session, session_id), user)
+    if _real_range():
+        instance.require_integrations(db, user, "The live cyber-range adapter")
+        if "*" in (payload.scope or []):
+            raise HTTPException(422, "a wildcard scope is not allowed with a real range adapter; "
+                                     "list each authorized target")
     # Keep the grant time-boxed: clamp to [1, MAX_AUTHORIZATION_TTL_MIN] so a huge
     # value can neither overflow timedelta (500) nor create a never-expiring grant.
     ttl = min(max(1, payload.ttl_minutes), MAX_AUTHORIZATION_TTL_MIN)
@@ -76,6 +91,8 @@ def live_inject(
     db: Session = Depends(get_db),
 ):
     s = scope_or_404(db.get(models.Session, session_id), user)
+    if _real_range():
+        instance.require_integrations(db, user, "The live cyber-range adapter")
 
     reason = _authorization_error(s, payload.target)
     if reason:
