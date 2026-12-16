@@ -12,6 +12,14 @@ from app.main import app
 PW = "Str0ngPass!9"
 
 
+@pytest.fixture(autouse=True)
+def _shared_integrations(monkeypatch):
+    """These tests exercise the delivery mechanics from a freshly registered
+    organisation; the deployment's senders are reserved for the operator
+    organisation unless explicitly shared (see test_operator_boundary.py)."""
+    monkeypatch.setenv("GAUNTLET_SHARE_INTEGRATIONS", "1")
+
+
 def _h(t):
     return {"Authorization": f"Bearer {t}"}
 
