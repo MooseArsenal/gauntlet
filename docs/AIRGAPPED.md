@@ -18,7 +18,9 @@ Every outbound call passes `egress.guard()` first; in air-gapped mode it raises
 `EgressBlocked` before any socket is opened:
 
 - **OIDC / SSO** discovery and token exchange
-- **LLM authoring assist** (the optional guardrailed generator)
+- **AI assist** (every model call: inject drafting, AAR draft, red-cell
+  proposals, answer grading, free-text intake — the deterministic fallbacks
+  still work)
 - **Improvement-tracker** push / status (Jira, ServiceNow)
 - **Range adapters** (Caldera, Atomic Red Team functional-mode execution)
 - **Webhook notifications**

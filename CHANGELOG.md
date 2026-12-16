@@ -4,6 +4,23 @@ All notable changes to Gauntlet. The format follows Keep a Changelog; versions
 follow SemVer. Container images are published as
 `ghcr.io/moose11b/gauntlet:<version>` on each tag.
 
+## [Unreleased]
+
+### Added
+- **AI assist** (optional, off by default) — an after-action report draft
+  grounded in timeline event ids, adaptive red-cell proposals, advisory grading
+  of free-text answers and free-text environment intake, all through one
+  module (`app/llm.py`) with a per-organisation daily quota, an audit entry per
+  call, the operator boundary, and untrusted text framed as data. Every output
+  is a draft a facilitator acts on. See `docs/AI_ASSIST.md`.
+
+### Changed
+- Model calls use the official `anthropic` SDK; the default model is
+  `claude-opus-5-5` (`GAUNTLET_LLM_MODEL`). The model is only called on behalf
+  of a signed-in user, so every call is metered and audited.
+- A facilitator-confirmed grade for a free-text answer counts in participant
+  and session decision scores; option scores are unchanged.
+
 ## [0.4.0] — 2026-09-05
 
 The "here to learn" release: the console opens on four doors, and anyone can
