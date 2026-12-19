@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  function token() { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
+  function token() { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function toast(m) { const el = $("toast"); el.textContent = m; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => (el.hidden = true), 2600); }
   function initTheme() {
@@ -44,10 +44,11 @@
     try {
       const out = await api(`/api/partner/clients/${id}/enter`, "POST");
       try {
-        localStorage.setItem("gauntlet-partner-token", token());
-        localStorage.setItem("gauntlet-token", out.access_token);
-        if (out.refresh_token) localStorage.setItem("gauntlet-refresh", out.refresh_token);
+        sessionStorage.setItem("gauntlet-partner-token", token());
+        sessionStorage.setItem("gauntlet-token", out.access_token);
+        if (out.refresh_token) sessionStorage.setItem("gauntlet-refresh", out.refresh_token);
       } catch (e) { /* noop */ }
+      if (window.GauntletSession) window.GauntletSession.publish();
       location.href = "/";
     } catch (e) { toast(e.message); }
   }

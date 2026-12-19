@@ -3,8 +3,8 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   let me = null, cat = null, side = null, difficulty = "standard", run = null, clock = null, pickedTech = new Set(), pickedAsset = null;
-  function token() { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
-  function setTokens(a, r) { try { localStorage.setItem("gauntlet-token", a); if (r) localStorage.setItem("gauntlet-refresh", r); } catch (e) { /* noop */ } }
+  function token() { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
+  function setTokens(a, r) { try { sessionStorage.setItem("gauntlet-token", a); if (r) sessionStorage.setItem("gauntlet-refresh", r); } catch (e) { /* noop */ } if (window.GauntletSession) window.GauntletSession.publish(); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function toast(m) { const el = $("toast"); el.textContent = m; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => (el.hidden = true), 3000); }
   function initTheme() {
@@ -229,7 +229,7 @@
     initTheme();
     $("btnLogin").addEventListener("click", login);
     $("btnRegister").addEventListener("click", register);
-    $("btnLogout").addEventListener("click", () => { try { localStorage.removeItem("gauntlet-token"); localStorage.removeItem("gauntlet-refresh"); } catch (e) { /* noop */ } location.reload(); });
+    $("btnLogout").addEventListener("click", () => { try { sessionStorage.removeItem("gauntlet-token"); sessionStorage.removeItem("gauntlet-refresh"); } catch (e) { /* noop */ } if (window.GauntletSession) window.GauntletSession.publish(); location.reload(); });
     $("btnRuns").addEventListener("click", async () => { await loadPick(); await loadRuns(); $("runsPanel").scrollIntoView({ behavior: "smooth" }); });
     $("btnQuit").addEventListener("click", async () => { if (!run || !confirm("End this run now? You get the debrief for what you have done so far.")) return; finish(); });
     $("btnMove").addEventListener("click", move);

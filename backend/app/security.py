@@ -1,6 +1,9 @@
 """Authentication and authorization.
 
-Passwords are stored as salted PBKDF2-SHA256 (stdlib, no native build needed).
+Passwords are stored as salted PBKDF2-HMAC-SHA256 (stdlib, no native build
+needed) at 600,000 iterations. The stored string carries its own iteration
+count, so hashes made at an older, lower count still verify and are re-hashed
+at the current count on the next successful sign-in.
 Sessions are stateless JWTs signed with the server ``SECRET_KEY``. Route
 handlers depend on :func:`get_current_user` for authentication and
 :func:`require_role` for authorization, and scope every query to the caller's
@@ -34,7 +37,10 @@ from .config import (
 from .database import get_db
 from .keys import jwt_key
 
-_PBKDF2_ROUNDS = 240_000
+# OWASP's current figure for PBKDF2-HMAC-SHA256 (suite security baseline).
+_PBKDF2_ROUNDS = 600_000
+# Refuse to spend unbounded CPU on a stored value claiming an absurd count.
+_PBKDF2_MAX_ROUNDS = 10_000_000
 _bearer = HTTPBearer(auto_error=False)
 
 
@@ -70,11 +76,31 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, stored: str) -> bool:
     try:
         algo, rounds, salt_hex, hash_hex = stored.split("$")
-        assert algo == "pbkdf2_sha256"
+        if algo != "pbkdf2_sha256" or not 1 <= int(rounds) <= _PBKDF2_MAX_ROUNDS:
+            return False
         dk = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), int(rounds))
         return hmac.compare_digest(dk.hex(), hash_hex)
-    except (ValueError, AssertionError):
+    except (ValueError, AttributeError):
         return False
+
+
+def needs_rehash(stored: str) -> bool:
+    """True for a well-formed hash made with fewer iterations than today's."""
+    try:
+        algo, rounds, _salt, _hash = stored.split("$")
+        return algo == "pbkdf2_sha256" and 1 <= int(rounds) < _PBKDF2_ROUNDS
+    except (ValueError, AttributeError):
+        return False
+
+
+def upgrade_password_hash(user: models.User, password: str) -> bool:
+    """After ``password`` has just verified for ``user``: re-hash it at the
+    current iteration count if the stored hash is weaker. Returns True when the
+    stored hash changed (the caller commits)."""
+    if not needs_rehash(user.password_hash):
+        return False
+    user.password_hash = hash_password(password)
+    return True
 
 
 # --------------------------------------------------------------------------- #

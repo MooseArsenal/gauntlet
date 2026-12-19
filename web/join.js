@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  function token() { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
+  function token() { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
   function initTheme() {
     let t = "dark"; try { t = localStorage.getItem("gauntlet-theme") || "light"; } catch (e) { /* noop */ }
     document.documentElement.setAttribute("data-theme", t);

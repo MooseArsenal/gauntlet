@@ -43,7 +43,10 @@ TIMELINE_KEY = os.environ.get("GAUNTLET_TIMELINE_KEY", SECRET_KEY).encode("utf-8
 ACCESS_TTL_MIN = int(os.environ.get("GAUNTLET_ACCESS_TTL_MIN",
                                     os.environ.get("GAUNTLET_TOKEN_TTL_MIN", "30")))
 TOKEN_TTL_MIN = ACCESS_TTL_MIN
-REFRESH_TTL_DAYS = int(os.environ.get("GAUNTLET_REFRESH_TTL_DAYS", "30"))
+# Refresh tokens live 7 days by default (suite baseline: at most 7 days
+# absolute). The browser keeps them in sessionStorage, so they also end with
+# the tab; raise this only for API clients that need longer.
+REFRESH_TTL_DAYS = int(os.environ.get("GAUNTLET_REFRESH_TTL_DAYS", "7"))
 
 # Password policy (M9).
 PASSWORD_MIN_LEN = int(os.environ.get("GAUNTLET_PASSWORD_MIN_LEN", "10"))
@@ -96,9 +99,10 @@ WORKERS = int(os.environ.get("WEB_CONCURRENCY", os.environ.get("GAUNTLET_WORKERS
 # one address can create in a window (S-11).
 REGISTER_MAX_PER_WINDOW = int(os.environ.get("GAUNTLET_REGISTER_MAX_PER_WINDOW", "5"))
 # Self-service registration creates a new organisation whose first user is its
-# admin, with no email verification. In production that is off unless asked
-# for; the very first organisation can always be created (bootstrap).
-ALLOW_REGISTRATION = _flag("GAUNTLET_ALLOW_REGISTRATION", "0" if IS_PROD else "1")
+# admin, with no email verification. It is off in every environment unless
+# GAUNTLET_ALLOW_REGISTRATION=1; the very first organisation can always be
+# created (bootstrap), and admins add members from the Members page.
+ALLOW_REGISTRATION = _flag("GAUNTLET_ALLOW_REGISTRATION", "0")
 # Public base URL used in links sent by email/chat (join links). When unset the
 # request's Host header is used, which the caller controls — set this in
 # production so links can't be pointed at another site.
@@ -185,8 +189,9 @@ APP_TAGLINE = "Security exercise design & proctoring"
 # --- Branding (F1) --------------------------------------------------------- #
 # Shown in exported PDF headers/footers. Override for white-labelled output.
 BRAND_NAME = os.environ.get("GAUNTLET_BRAND_NAME", "Gauntlet")
-# Signal colour used sparingly on exports, as "R,G,B" (0-255). Default is the console's orange.
-BRAND_ACCENT = os.environ.get("GAUNTLET_BRAND_ACCENT", "217,72,15")
+# Signal colour used sparingly on exports, as "R,G,B" (0-255). Default is the
+# MooseArsenal suite accent, terracotta #B0472C.
+BRAND_ACCENT = os.environ.get("GAUNTLET_BRAND_ACCENT", "176,71,44")
 
 
 def startup_problems() -> list[str]:

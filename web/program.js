@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
 
   async function api(path) {
-    const t = (() => { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } })();
+    const t = (() => { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } })();
     const res = await fetch(path, { headers: t ? { Authorization: `Bearer ${t}` } : {} });
     if (res.status === 401) { location.href = "/"; throw new Error("Sign in via the console."); }
     if (!res.ok) throw new Error(res.statusText);
@@ -56,7 +56,7 @@
     // Technique table
     const rows = cov.techniques.map((t) => `
       <tr>
-        <td><span class="cov-tech">${esc(t.technique)}</span></td>
+        <td><span class="cov-tech" title="${esc(t.name || "")}">${esc(t.technique)}</span></td>
         <td>${esc(t.tactic)}</td>
         <td>${t.scenarios}</td>
         <td>${t.exercised}</td>

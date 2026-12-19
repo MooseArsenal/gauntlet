@@ -15,7 +15,7 @@
   const phaseColor = (p) => `var(--ph-${(p || "default").replace(/[^a-z-]/g, "") || "default"})`;
 
   // ---- auth / api -------------------------------------------------------- //
-  function token() { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
+  function token() { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
   async function api(path, method = "GET", body) {
     const headers = {};
     if (body) headers["Content-Type"] = "application/json";

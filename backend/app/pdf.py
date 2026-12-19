@@ -43,7 +43,7 @@ def _accent_rgb() -> tuple[int, int, int]:
         r, g, b = (int(x) for x in BRAND_ACCENT.split(",")[:3])
         return r, g, b
     except (ValueError, TypeError):
-        return 217, 72, 15
+        return 176, 71, 44
 
 
 class _BrandedPDF(FPDF):

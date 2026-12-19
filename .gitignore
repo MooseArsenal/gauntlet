@@ -5,7 +5,14 @@ __pycache__/
 venv/
 *.egg-info/
 .pytest_cache/
+# ATT&CK index cache written at run time (the bundled snapshot is app/data/attack_index.json)
+attack-index.cache.json
 
 # Local database (SQLite dev store)
 *.db
 gauntlet.db
+
+# Local configuration with secrets (docker compose reads it; never commit it)
+.env
+.env.*
+!.env.example

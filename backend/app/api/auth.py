@@ -111,6 +111,11 @@ def login(payload: schemas.LoginIn, request: Request, db: Session = Depends(get_
 
     throttle.reset(key)
     throttle.reset(acct)
+    # The password is correct: if its stored hash predates the current
+    # iteration count, replace it now (the only moment the plaintext is known).
+    if security.upgrade_password_hash(user, payload.password):
+        audit.record(db, "auth.password.rehash", request=request, user=user)
+        db.commit()
     # First factor passed. If MFA is enabled, hand back a challenge, not tokens.
     if user.mfa_enabled and user.mfa_secret:
         audit.record(db, "auth.login.mfa_challenge", request=request, user=user)

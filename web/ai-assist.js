@@ -12,7 +12,7 @@
 (() => {
   "use strict";
 
-  const token = () => { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } };
+  const token = () => { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } };
 
   async function api(path, method = "GET", body) {
     const headers = { "Content-Type": "application/json" };

@@ -13,14 +13,19 @@
   // ---- auth tokens ------------------------------------------------------- //
   // Access token is short-lived; a rotating refresh token (M9) buys a new one
   // silently on 401 so the session survives past the access TTL.
+  // Both live in sessionStorage, never localStorage: they end with the tab
+  // instead of sitting in the browser profile on disk. brand.js (loaded first
+  // on every page) moves tokens an earlier version left in localStorage across
+  // once and deletes them, and keeps this origin's open tabs in step.
   const TOKEN_KEY = "gauntlet-token";
   const REFRESH_KEY = "gauntlet-refresh";
-  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
-  function setToken(t) { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) { /* noop */ } }
-  function getRefresh() { try { return localStorage.getItem(REFRESH_KEY) || ""; } catch (e) { return ""; } }
-  function setRefresh(t) { try { t ? localStorage.setItem(REFRESH_KEY, t) : localStorage.removeItem(REFRESH_KEY); } catch (e) { /* noop */ } }
-  function setTokens(access, refresh) { setToken(access || ""); if (refresh !== undefined) setRefresh(refresh || ""); }
-  function clearTokens() { setToken(""); setRefresh(""); }
+  function shareSession() { if (window.GauntletSession) window.GauntletSession.publish(); }
+  function getToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
+  function setToken(t) { try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* noop */ } }
+  function getRefresh() { try { return sessionStorage.getItem(REFRESH_KEY) || ""; } catch (e) { return ""; } }
+  function setRefresh(t) { try { t ? sessionStorage.setItem(REFRESH_KEY, t) : sessionStorage.removeItem(REFRESH_KEY); } catch (e) { /* noop */ } }
+  function setTokens(access, refresh) { setToken(access || ""); if (refresh !== undefined) setRefresh(refresh || ""); shareSession(); }
+  function clearTokens() { setToken(""); setRefresh(""); shareSession(); }
 
   // Serialise refresh attempts so a burst of 401s triggers only one rotation.
   let refreshInflight = null;
