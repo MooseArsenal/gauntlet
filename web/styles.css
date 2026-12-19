@@ -3,46 +3,53 @@
    (MSEL, OPORD, hotwash): a bond-paper ground, one signal colour, ruled
    separators, stamped status, mono data. Light ("paper") is the default;
    "night" is the secondary theme for dark rooms. */
+/* ── MooseArsenal shared theme (SiegeTower palette) ───────────
+   Gauntlet variable names preserved so its CSS keeps working; the
+   VALUES are the shared cartographic parchment palette. */
 :root{
-  --sans:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --display:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;
-  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --display:"Fraunces", Georgia, serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
   --r:2px;
 
-  /* paper */
-  --bg:#EEF0EE; --surface:#F7F8F6; --surface-2:#E7EAE7; --surface-3:#DCE0DC;
-  --ink:#15191C; --ink-soft:#3C4448; --muted:#5B6469;
-  --rule:#15191C;                 /* hard ink rules and borders */
-  --line:#B9C0BC; --line-soft:#D5DAD6;
-  /* blue cell / primary information colour */
-  --accent:#2F5D7C; --accent-ink:#244C68; --accent-wash:rgba(47,93,124,.10);
-  /* the one signal colour: red cell, critical, the action that rules */
-  --accent2:#D9480F; --accent2-ink:#B83A08;
-  --crit:#D9480F; --crit-wash:rgba(217,72,15,.10);
-  --good:#1E7A4B; --good-wash:rgba(30,122,75,.12);
-  --warn:#9A6700; --warn-wash:rgba(154,103,0,.12);
-  --info:#2F5D7C; --info-wash:rgba(47,93,124,.10);
-  --grad-accent:var(--ink);       /* legacy name: the gradient is gone */
-  --shadow:none;
+  /* Surfaces — parchment / chart paper */
+  --bg:#DED6C0; --surface:#F7F3EB; --surface-2:#ECE7DA; --surface-3:#D2C9B2;
+  --ink:#20261E; --ink-soft:#464D42; --muted:#79806F;
+  --rule:#20261E;                     /* hard ink rules and borders */
+  --line:#B4A788; --line-soft:#CBBFA4;
+  /* Survey teal — the "blue cell" / primary information colour */
+  --accent:#3E6B72; --accent-ink:#2E5259; --accent-wash:rgba(62,107,114,.10);
+  /* Survey terracotta — the signal colour: red cell, action, critical */
+  --accent2:#B0472C; --accent2-ink:#8C3620;
+  --crit:#9C2B1B;  --crit-wash:rgba(156,43,27,.10);
+  --good:#3E7A5A;  --good-wash:rgba(62,122,90,.12);
+  --warn:#B08814;  --warn-wash:rgba(176,136,20,.12);
+  --info:#3E6B72;  --info-wash:rgba(62,107,114,.10);
+  /* Brass — legacy label kept for downstream code */
+  --brass:#9A7B3A; --brass-weak:#E9DFC4;
+  --grad-accent:var(--ink);
+  --shadow:0 1px 2px rgba(36,42,34,.11), 0 12px 26px -14px rgba(36,42,34,.34);
   --ink-shadow:4px 4px 0 var(--rule);
-  --paper-rule:repeating-linear-gradient(0deg,rgba(21,25,28,.045) 0 1px,transparent 1px 28px);
+  --paper-rule:repeating-linear-gradient(0deg,rgba(36,42,34,.045) 0 1px,transparent 1px 28px);
   color-scheme:light;
 }
 :root[data-theme="dark"]{
-  /* night: the same document under a desk lamp, not a different product */
-  --bg:#14181A; --surface:#1B2023; --surface-2:#242B2F; --surface-3:#2E363B;
-  --ink:#EDEFEA; --ink-soft:#C3C9C4; --muted:#8F999A;
-  --rule:#EDEFEA;
-  --line:#3E484D; --line-soft:#2B3337;
-  --accent:#8FB3CF; --accent-ink:#A9C7DE; --accent-wash:rgba(143,179,207,.14);
-  --accent2:#F0693A; --accent2-ink:#F58A63;
-  --crit:#F0693A; --crit-wash:rgba(240,105,58,.14);
-  --good:#5CC08A; --good-wash:rgba(92,192,138,.14);
-  --warn:#E0B14F; --warn-wash:rgba(224,177,79,.14);
-  --info:#8FB3CF; --info-wash:rgba(143,179,207,.14);
+  /* Night: same campaign map under a desk lamp, not a different product.
+     Darker ground, ivory ink, but the terracotta/teal accents keep hold. */
+  --bg:#1F1A12; --surface:#2A231A; --surface-2:#332B20; --surface-3:#3D3327;
+  --ink:#EDE6D0; --ink-soft:#BFB596; --muted:#8F8770;
+  --rule:#EDE6D0;
+  --line:#5C4E38; --line-soft:#3D3327;
+  --accent:#6FA0A7; --accent-ink:#8CBEC5; --accent-wash:rgba(111,160,167,.14);
+  --accent2:#D26F51; --accent2-ink:#E58B6D;
+  --crit:#D26F51;  --crit-wash:rgba(210,111,81,.14);
+  --good:#7BB48D;  --good-wash:rgba(123,180,141,.14);
+  --warn:#D6B04A;  --warn-wash:rgba(214,176,74,.14);
+  --info:#6FA0A7;  --info-wash:rgba(111,160,167,.14);
+  --brass:#C9A860; --brass-weak:#3D3327;
   --grad-accent:var(--ink);
   --ink-shadow:4px 4px 0 var(--rule);
-  --paper-rule:repeating-linear-gradient(0deg,rgba(237,239,234,.04) 0 1px,transparent 1px 28px);
+  --paper-rule:repeating-linear-gradient(0deg,rgba(237,230,208,.04) 0 1px,transparent 1px 28px);
   color-scheme:dark;
 }
 

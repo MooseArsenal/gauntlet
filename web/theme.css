@@ -1,0 +1,83 @@
+/* ── MooseArsenal shared theme (SiegeTower — commander's campaign map) ───
+   A light, battle-worn war-room table: clean map paper, topographic ink,
+   commander's terracotta route accent, survey teal, brass wax seals.
+
+   This file is the single source of truth for the palette + fonts used
+   across MooseArsenal products (SiegeTower, Bulwark, Gauntlet). Consumers
+   should reference tokens via var(--…), never redeclare hex values inline.
+*/
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+:root {
+  color-scheme: light;
+
+  /* ── Surfaces ───────────────────────────────────────────────── */
+  --ground:        #DED6C0;   /* page background — chart margin */
+  --ground-2:      #D2C9B2;   /* recessed tracks / bar rails */
+  --surface:       #F7F3EB;   /* map paper — panels, cards, dossiers */
+  --surface-2:     #ECE7DA;   /* elevated / hover surface */
+  --field:         #FBF7EF;   /* input fields */
+
+  /* ── Ink (text) ─────────────────────────────────────────────── */
+  --ink:           #20261E;   /* topographic ink — body text */
+  --ink-soft:      #464D42;   /* secondary text */
+  --ink-faint:     #79806F;   /* muted / label text */
+
+  /* ── Rules & borders ────────────────────────────────────────── */
+  --line:          #CBBFA4;   /* hairline contour rule */
+  --line-strong:   #B4A788;   /* pronounced border */
+
+  /* ── Primary accent (commander's terracotta) ────────────────── */
+  --accent:        #B0472C;   /* survey terracotta — primary action */
+  --accent-deep:   #8C3620;   /* pressed / active */
+  --accent-weak:   #F0E1D6;   /* soft wash — chip background */
+  --accent-weak-2: #E7CDBD;   /* medium wash */
+
+  /* ── Supporting accents ─────────────────────────────────────── */
+  --azure:         #3E6B72;   /* survey teal-blue — annotation / info */
+  --brass:         #9A7B3A;   /* legend marker */
+  --brass-weak:    #E9DFC4;   /* brass wash */
+
+  /* ── Semantic ───────────────────────────────────────────────── */
+  --good:          #3E7A5A;   /* survey green — success / LOW */
+  --warn:          #B08814;   /* survey ochre — warn / MEDIUM */
+  --crit:          #9C2B1B;   /* deep survey red — critical */
+
+  /* Severity washes — soft tints for use as backgrounds */
+  --sev-critical-wash: #F5D5D2;
+  --sev-high-wash:     #F0E1D6;
+  --sev-medium-wash:   #F0E9D9;
+  --sev-low-wash:      #DDECDF;
+  --sev-info-wash:     #DBE5E6;
+  --sev-pass-wash:     #E7EFE4;
+
+  /* ── Background patterns (grid + contour) ───────────────────── */
+  --contour:      rgba(62,107,114,.11);
+  --grid-minor:   rgba(36,42,34,.07);
+  --grid-major:   rgba(62,107,114,.20);
+
+  /* ── Shadow tokens ──────────────────────────────────────────── */
+  --shadow:       0 1px 2px rgba(36,42,34,.11), 0 12px 26px -14px rgba(36,42,34,.34);
+  --shadow-lift:  0 3px 7px rgba(36,42,34,.14), 0 24px 48px -20px rgba(36,42,34,.40);
+
+  /* ── Shape ──────────────────────────────────────────────────── */
+  --radius:    10px;
+  --radius-sm: 7px;
+  --maxw:      1200px;
+
+  /* ── Type system ────────────────────────────────────────────── */
+  --sans:    "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --display: "Fraunces", Georgia, serif;
+  --mono:    "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Coordinate-grid background — apply .map-bg to a fixed positioned
+   element behind everything, or on body if you want it always on. */
+.map-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    repeating-linear-gradient(0deg,  transparent 0 39px,  var(--grid-minor) 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px,  var(--grid-minor) 39px 40px),
+    repeating-linear-gradient(0deg,  transparent 0 199px, var(--grid-major) 199px 201px),
+    repeating-linear-gradient(90deg, transparent 0 199px, var(--grid-major) 199px 201px);
+}

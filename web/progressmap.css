@@ -2,12 +2,12 @@
    Defines the phase palette here too, so the console gets it without editor.css. */
 :root{
   /* Phase inks — restrained, print-safe; the current phase is the only warm one. */
-  --ph-initial-access:#2F5D7C; --ph-execution:#4A6D8C; --ph-persistence:#7A6C3F;
-  --ph-privilege-escalation:#8C5A3A; --ph-defense-evasion:#6B6B6B;
-  --ph-credential-access:#9A6700; --ph-discovery:#3F7A6A;
-  --ph-command-and-control:#5B5B8C; --ph-lateral-movement:#1E7A4B;
-  --ph-collection:#7A4F6D; --ph-exfiltration:#A8412E; --ph-impact:#D9480F;
-  --ph-recovery:#1E7A4B; --ph-other:#5B6469; --ph-default:#5B6469;
+  --ph-initial-access:#3E6B72; --ph-execution:#3E6B72; --ph-persistence:#B08814;
+  --ph-privilege-escalation:#8C3620; --ph-defense-evasion:#6B6B6B;
+  --ph-credential-access:#B08814; --ph-discovery:#3F7A6A;
+  --ph-command-and-control:#3E6B72; --ph-lateral-movement:#3E7A5A;
+  --ph-collection:#8C3620; --ph-exfiltration:#8C3620; --ph-impact:#B0472C;
+  --ph-recovery:#3E7A5A; --ph-other:#79806F; --ph-default:#79806F;
 }
 
 .killchain{padding:.4rem 0 .3rem;background:transparent;border:0;border-bottom:1px dotted var(--rule);margin-bottom:.2rem}
