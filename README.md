@@ -33,10 +33,10 @@ the gradebook exports to CSV.
 cd backend
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python -m uvicorn app.main:app --reload --port 8000
+python -m uvicorn app.main:app --reload --port 8020
 ```
 
-Open <http://localhost:8000/>, choose **Run an exercise**, and sign in as **`admin@demo.gauntlet` /
+Open <http://localhost:8020/>, choose **Run an exercise**, and sign in as **`admin@demo.gauntlet` /
 `gauntlet-admin`** (override with `GAUNTLET_DEMO_PASSWORD`). A finance-sector
 ransomware tabletop, *Operation Frostbite*, is seeded so the whole loop works
 in the first minute: press **Tour** for a guided walk, or **Guided** to build
@@ -113,7 +113,8 @@ Details and the packaging page: [`docs/LICENSING.md`](docs/LICENSING.md) and
 | `GAUNTLET_DB_URL` | `sqlite:///…/gauntlet.db` | Database URL (SQLite or Postgres) |
 | `GAUNTLET_SEED` | `1` | Load the worked example on an empty database |
 | `GAUNTLET_ACCESS_TTL_MIN` | `30` | Access-token lifetime (minutes) |
-| `GAUNTLET_REFRESH_TTL_DAYS` | `30` | Refresh-token lifetime (days) |
+| `GAUNTLET_REFRESH_TTL_DAYS` | `7` | Refresh-token lifetime (days). The console keeps tokens in `sessionStorage`, so they also end with the browser tab |
+| `GAUNTLET_ALLOW_REGISTRATION` | `0` | `1` lets any visitor create a new organisation. Off everywhere by default; the first organisation can always be created |
 | `GAUNTLET_PASSWORD_MIN_LEN` | `10` | Minimum password length |
 | `GAUNTLET_WS_TICKET_TTL_SEC` | `30` | WebSocket connection-ticket lifetime (seconds) |
 | `GAUNTLET_MFA_ISSUER` | `Gauntlet` | Issuer label shown in authenticator apps |
@@ -123,7 +124,9 @@ Details and the packaging page: [`docs/LICENSING.md`](docs/LICENSING.md) and
 | `GAUNTLET_RETENTION_DAYS` | `0` | Retention window for completed sessions + audit log (0 = off) |
 | `GAUNTLET_RLS_ENABLED` | `0` | Enable Postgres row-level security (no-op on SQLite) |
 | `GAUNTLET_BRAND_NAME` | `Gauntlet` | Brand name in exported PDF header/footer |
-| `GAUNTLET_BRAND_ACCENT` | `37,99,235` | PDF accent colour, `R,G,B` |
+| `GAUNTLET_BRAND_ACCENT` | `176,71,44` | PDF accent colour, `R,G,B` (default: the suite terracotta `#B0472C`) |
+| `GAUNTLET_ATTACK_OFFLINE` | `0` | `1` never fetches MITRE ATT&CK; the bundled snapshot is used (also implied by `GAUNTLET_AIRGAPPED=1`). See [`docs/ATTACK.md`](docs/ATTACK.md) |
+| `GAUNTLET_DATA_DIR` | beside the SQLite file | Where the ATT&CK index cache is written |
 | `GAUNTLET_NOTIFY_WEBHOOK` | — | Optional URL that scheduled reminders are POSTed to |
 | `GAUNTLET_JIRA_URL` / `_USER` / `_TOKEN` / `_PROJECT` | — | Jira tracker for improvement-item push/sync |
 | `GAUNTLET_SERVICENOW_URL` / `_USER` / `_PASSWORD` | — | ServiceNow tracker for improvement-item push/sync |
@@ -131,7 +134,7 @@ Details and the packaging page: [`docs/LICENSING.md`](docs/LICENSING.md) and
 | `GAUNTLET_RANGE_ALLOWLIST` | — | Comma-separated hosts a real range may target (empty = block all) |
 | `GAUNTLET_CALDERA_URL` / `_API_KEY` | — | MITRE Caldera endpoint for live injects |
 | `GAUNTLET_ATOMIC_URL` / `_TOKEN` | — | Atomic Red Team runner endpoint for live injects |
-| `GAUNTLET_LLM_PROVIDER` / `_API_KEY` / `_MODEL` / `_BASE_URL` | — / — / `claude-opus-5-5` / — | Opt-in AI assist (inject drafting, AAR draft, red-cell proposals, answer grading, free-text intake). Off unless provider and key are set; operator organisation only unless `GAUNTLET_SHARE_INTEGRATIONS=1`. What is sent: [`docs/AI_ASSIST.md`](docs/AI_ASSIST.md) |
+| `GAUNTLET_AI_ENABLED` / `ANTHROPIC_API_KEY` / `GAUNTLET_LLM_MODEL` / `GAUNTLET_LLM_BASE_URL` | `0` / — / `claude-opus-5-5` / — | Opt-in AI assist (inject drafting, AAR draft, red-cell proposals, answer grading, free-text intake). Off unless the switch is on, the key is set and the `anthropic` SDK is installed; operator organisation only unless `GAUNTLET_SHARE_INTEGRATIONS=1`. `GAUNTLET_LLM_API_KEY` and `GAUNTLET_LLM_PROVIDER=anthropic` still work as deprecated fallbacks. What is sent: [`docs/AI_ASSIST.md`](docs/AI_ASSIST.md) |
 | `GAUNTLET_LLM_DAILY_CALLS` / `_DAILY_TOKENS` / `_TIMEOUT_SEC` | `200` / `2000000` / `90` | Per-organisation daily AI-assist quota (`0` calls = disabled) and the per-request timeout |
 
 ---

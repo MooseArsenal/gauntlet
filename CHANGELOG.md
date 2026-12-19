@@ -20,6 +20,48 @@ follow SemVer. Container images are published as
   of a signed-in user, so every call is metered and audited.
 - A facilitator-confirmed grade for a free-text answer counts in participant
   and session decision scores; option scores are unchanged.
+- **Default port is 8020** (was 8000), so Gauntlet runs beside the other
+  MooseArsenal products: the image listens on 8020 and `docker compose`
+  publishes `127.0.0.1:8020`. `GAUNTLET_PORT` still changes the host port;
+  `GAUNTLET_BIND=0.0.0.0` publishes on every interface. **Update your proxy's
+  upstream when you upgrade.**
+- **ATT&CK data is live.** Technique names, tactics and currency come from an
+  index built from MITRE's Enterprise bundle: a snapshot in the release
+  (v20.1), refreshed in the background at start-up unless
+  `GAUNTLET_ATTACK_OFFLINE=1` or air-gapped. Navigator layers state the index's
+  ATT&CK version instead of a fixed "15". Revoked ids in the bundled content
+  were replaced (`T1656` → `T1684.001`, `T1562` → `T1685`), and the kill-chain
+  order follows MITRE's split of Defense Evasion into Stealth and Defense
+  Impairment. See `docs/ATTACK.md`.
+- Technique ids are checked when authored: a malformed id is refused (`422`),
+  an unknown, revoked or deprecated one is accepted with a warning
+  (`attack_warnings` on injects, `warnings` from scenario validation).
+  Previously any text was accepted.
+- Navigator layers follow the suite hand-off contract: `schema`
+  `moosearsenal-layer/1` in the layer metadata and a `result` per technique
+  (`planned` for scenario layers; `missed` / `partial` / `detected` for session
+  detection layers).
+- AI assist is switched on with `GAUNTLET_AI_ENABLED=1` and reads its key from
+  `ANTHROPIC_API_KEY`. `GAUNTLET_LLM_PROVIDER=anthropic` and
+  `GAUNTLET_LLM_API_KEY` still work, with a deprecation warning.
+- The export accent defaults to the suite terracotta (`GAUNTLET_BRAND_ACCENT`
+  `176,71,44`).
+
+### Security
+- Passwords are hashed with PBKDF2-HMAC-SHA256 at 600,000 iterations (was
+  240,000). Existing hashes still verify and are re-hashed at the next
+  successful sign-in.
+- The console keeps its access and refresh tokens in `sessionStorage`, not
+  `localStorage`: they end with the browser tab. Tokens left in `localStorage`
+  by an earlier version are moved once and deleted. Open tabs of the same
+  origin hand the current tokens to each other in memory, so Run day and Replay
+  on a second screen keep working.
+- Refresh tokens live 7 days by default (was 30; `GAUNTLET_REFRESH_TTL_DAYS`).
+- Self-service registration is off by default in every environment, not only
+  production (`GAUNTLET_ALLOW_REGISTRATION=1` to allow it). The first
+  organisation can always be created.
+- `docker compose` no longer has a working default database password
+  (`POSTGRES_PASSWORD` is required) and publishes the app on `127.0.0.1` only.
 
 ## [0.4.0] — 2026-09-05
 

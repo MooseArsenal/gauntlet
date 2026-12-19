@@ -13,10 +13,10 @@ safe evaluator (no `eval`) gates branches; validation proves every `goto`
 resolves and an ending is reachable before a scenario runs.
 
 ```bash
-curl -X POST localhost:8000/api/scenarios/validate -H 'content-type: application/json' \
+curl -X POST localhost:8020/api/scenarios/validate -H 'content-type: application/json' \
   -d "{\"yaml\": \"$(sed 's/"/\\"/g' scenarios/ransomware-deep.yaml | tr '\n' '~' )\"}"   # or just POST the raw YAML
-curl -X POST localhost:8000/api/scenarios/import   -d '{"environment_id":1,"yaml":"..."}'
-curl        localhost:8000/api/scenarios/1/export                                          # round-trips to YAML
+curl -X POST localhost:8020/api/scenarios/import   -d '{"environment_id":1,"yaml":"..."}'
+curl        localhost:8020/api/scenarios/1/export                                          # round-trips to YAML
 ```
 
 **Compliance evidence**: every exercise objective maps to a canonical capability
@@ -28,9 +28,9 @@ Controls v8, ISO/IEC 27001:2022, SOC 2**. Tier 2 (sector & regional, F2):
 Adding a framework is a crosswalk table, not new exercise logic.
 
 ```bash
-curl localhost:8000/api/sessions/1/evidence                 # JSON, all frameworks
-curl localhost:8000/api/sessions/1/evidence?framework=nist_csf
-curl -OJ localhost:8000/api/sessions/1/evidence.pdf         # auditor-ready PDF
+curl localhost:8020/api/sessions/1/evidence                 # JSON, all frameworks
+curl localhost:8020/api/sessions/1/evidence?framework=nist_csf
+curl -OJ localhost:8020/api/sessions/1/evidence.pdf         # auditor-ready PDF
 ```
 
 Mappings indicate control *relevance* for remediation and evidence — they are
@@ -94,8 +94,8 @@ a "Compliance evidence & PDF" action; reports also export to PDF.
   the vetted inject bank for the requested kill-chain phase / ATT&CK technique
   and fills it with a real asset — reproducible and needs no network. This is
   what runs unless an LLM is configured.
-- **LLM provider** (opt-in via `GAUNTLET_LLM_PROVIDER=anthropic` + `_API_KEY`,
-  optional `_MODEL`/`_BASE_URL`) generates a tailored inject **behind a defensive
+- **LLM provider** (opt-in via `GAUNTLET_AI_ENABLED=1` + `ANTHROPIC_API_KEY`,
+  optional `GAUNTLET_LLM_MODEL`/`_BASE_URL`) generates a tailored inject **behind a defensive
   guardrail**: a system prompt constrains output to a blue-team exercise event +
   defensive actions, briefs that ask for operational offensive tooling are
   **refused (422)**, and any provider error or unusable response **falls back to
@@ -304,16 +304,16 @@ modes in bounds.
 
 ```bash
 # Create a sandbox session, authorize a scope, then run a live inject
-SID=$(curl -s -X POST localhost:8000/api/sessions -H 'content-type: application/json' \
+SID=$(curl -s -X POST localhost:8020/api/sessions -H 'content-type: application/json' \
   -d '{"scenario_id":1,"name":"range run","mode":"sandbox"}' | python -c 'import sys,json;print(json.load(sys.stdin)["id"])')
-curl -X POST localhost:8000/api/sessions/$SID/authorize -H 'content-type: application/json' \
+curl -X POST localhost:8020/api/sessions/$SID/authorize -H 'content-type: application/json' \
   -d '{"scope":["FIN-APP-02"],"authorized_by":"CISO","ttl_minutes":60}'
-curl -X POST localhost:8000/api/sessions/$SID/live-inject -H 'content-type: application/json' \
+curl -X POST localhost:8020/api/sessions/$SID/live-inject -H 'content-type: application/json' \
   -d '{"technique":"T1003.001","target":"FIN-APP-02"}'   # refused for out-of-scope targets
 
 # Program-level analytics across every scenario and run
-curl localhost:8000/api/program/coverage
-curl localhost:8000/api/program/improvements
+curl localhost:8020/api/program/coverage
+curl localhost:8020/api/program/improvements
 ```
 
 The **program coverage** page (`/program.html`) shows ATT&CK coverage by tactic,
@@ -325,13 +325,13 @@ objective.
 
 ```bash
 # What one cell is allowed to see (fog of war) during a running session
-curl localhost:8000/api/sessions/1/cell/blue_cell
+curl localhost:8020/api/sessions/1/cell/blue_cell
 
 # A per-cell redacted environment (white/grey/black box)
-curl "localhost:8000/api/environments/1/view/blue_cell?scenario_id=1"
+curl "localhost:8020/api/environments/1/view/blue_cell?scenario_id=1"
 
 # Compare every run of a scenario (parallel / program view)
-curl localhost:8000/api/scenarios/1/rollup
+curl localhost:8020/api/scenarios/1/rollup
 ```
 
 The console links two more surfaces: the **evaluator companion**
@@ -364,26 +364,26 @@ and rules of engagement).
 
 ```bash
 # List the catalog
-curl localhost:8000/api/catalog/actors
-curl localhost:8000/api/catalog/templates
+curl localhost:8020/api/catalog/actors
+curl localhost:8020/api/catalog/templates
 
 # Real ATT&CK groups the proctor can emulate — filter to a sector, or pick at random
-curl localhost:8000/api/catalog/attack-groups
-curl 'localhost:8000/api/catalog/attack-groups?sector=healthcare'
-curl localhost:8000/api/catalog/attack-groups/random
+curl localhost:8020/api/catalog/attack-groups
+curl 'localhost:8020/api/catalog/attack-groups?sector=healthcare'
+curl localhost:8020/api/catalog/attack-groups/random
 
 # Design your own adversary — real or fictitious (A7) — or have one generated.
-curl -X POST localhost:8000/api/adversaries/random          # a coherent draft
-curl -X POST localhost:8000/api/adversaries \
+curl -X POST localhost:8020/api/adversaries/random          # a coherent draft
+curl -X POST localhost:8020/api/adversaries \
   -H 'content-type: application/json' \
   -d '{"name":"Obsidian Kraken","motivation":"sabotage","is_fictitious":true,
        "kill_chain":["exploit_public","c2_beacon","lateral_smb","ransomware_deploy"]}'
-curl localhost:8000/api/adversaries                          # your org's roster
+curl localhost:8020/api/adversaries                          # your org's roster
 
 # Generate a scenario bound to an environment, then it's immediately runnable.
 # actor_key may be a built-in ATT&CK group OR a custom adversary's key; provide a
 # template_key, an actor_key, or both.
-curl -X POST localhost:8000/api/scenarios/generate \
+curl -X POST localhost:8020/api/scenarios/generate \
   -H 'content-type: application/json' \
   -d '{"environment_id":1,"actor_key":"apt29","template_key":"network_pentest","name":"Q3 drill"}'
 
@@ -392,8 +392,8 @@ curl -X POST localhost:8000/api/scenarios/generate \
 # education and cross-sector themes (M2); omit environment_id to import a pack
 # into the library environment it was written for.
 # Packs are never fetched from cisa.gov: pick a bundled one or POST your own pack object.
-curl localhost:8000/api/catalog/ctep-packs
-curl -X POST localhost:8000/api/scenarios/import-ctep \
+curl localhost:8020/api/catalog/ctep-packs
+curl -X POST localhost:8020/api/scenarios/import-ctep \
   -H 'content-type: application/json' \
   -d '{"environment_id":1,"pack_key":"ransomware"}'
 ```
