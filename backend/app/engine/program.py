@@ -7,21 +7,14 @@ never tested? And what improvement items are still open?
 """
 from __future__ import annotations
 
-# Minimal technique -> ATT&CK tactic map covering the techniques this product's
-# catalog and seed use. Extend as the inject bank grows.
-TECHNIQUE_TACTIC = {
-    "T1566.001": "Initial Access", "T1566.002": "Initial Access", "T1190": "Initial Access",
-    "T1078": "Initial Access", "T1204.002": "Execution", "T1059.001": "Execution",
-    "T1071.001": "Command and Control", "T1003.001": "Credential Access",
-    "T1021": "Lateral Movement", "T1021.002": "Lateral Movement",
-    "T1098": "Privilege Escalation", "T1074": "Collection", "T1005": "Collection",
-    "T1048": "Exfiltration", "T1041": "Exfiltration", "T1486": "Impact",
-    "T1490": "Impact", "T1656": "Impact", "T1657": "Impact",
-}
+from .. import attack_index
 
 
 def _tactic_for(technique: str) -> str:
-    return TECHNIQUE_TACTIC.get(technique, "Uncategorized")
+    """The technique's tactic, from the live ATT&CK index (no local table). A
+    technique under several tactics is grouped under its earliest one."""
+    short = attack_index.primary_tactic(technique)
+    return attack_index.tactic_name(short) if short else "Uncategorized"
 
 
 def build_program_coverage(scenarios, sessions) -> dict:
@@ -48,6 +41,7 @@ def build_program_coverage(scenarios, sessions) -> dict:
     for t in sorted(technique_scenarios):
         techniques.append({
             "technique": t,
+            "name": attack_index.name(t),
             "tactic": _tactic_for(t),
             "scenarios": len(technique_scenarios[t]),
             "exercised": exercised.get(t, 0),

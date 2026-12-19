@@ -12,9 +12,9 @@ from collections import deque
 
 import yaml
 
-from . import models
+from . import attack_index, models
 from .config import MAX_INJECTS
-from .engine import msel
+from .engine import msel, technique
 from .engine.conditions import referenced_names, safe_eval
 
 
@@ -78,6 +78,16 @@ def validate(data: dict) -> dict:
         code = i.get("code", "?")
         if not code:
             errors.append("an inject is missing its code")
+        raw_techs = _inject_attack(i)
+        if not isinstance(raw_techs, list):
+            errors.append(f"{code}: attack must be a list of technique ids")
+            raw_techs = []
+        try:
+            techs = technique.validate_authoring_list(raw_techs)
+        except ValueError as exc:
+            errors.append(f"{code}: {exc}")
+        else:
+            warnings.extend(f"{code}: {w}" for w in attack_index.warnings_for(techs))
         obj = _inject_objective(i)
         if obj and obj not in objective_codes:
             warnings.append(f"{code}: objective '{obj}' is not defined")
@@ -151,7 +161,8 @@ def to_models(data: dict, environment_id: int, org_id: int) -> models.Scenario:
             code=i["code"], sequence=i.get("sequence", idx + 1), title=i.get("title", ""),
             channel=i.get("channel", "briefing"), clock=i.get("clock", ""),
             narrative=i.get("narrative", ""), visible_to=i.get("visible_to", []),
-            expected_actions=i.get("expected_actions", []), attack_techniques=_inject_attack(i),
+            expected_actions=i.get("expected_actions", []),
+            attack_techniques=technique.normalize_list(_inject_attack(i)),
             target_asset=i.get("target_asset", ""), objective_code=_inject_objective(i),
             branches=i.get("branches", []), is_start=bool(i.get("is_start", False)),
             act=i.get("act", ""), meta=i.get("meta", {}),

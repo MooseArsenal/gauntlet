@@ -58,6 +58,12 @@ async def lifespan(_: FastAPI):
     from . import scheduler
 
     scheduler.rearm_all()
+    # ATT&CK technique index: refresh from MITRE in the background when the
+    # cached copy is over a day old. Never blocks start-up; does nothing when
+    # GAUNTLET_ATTACK_OFFLINE=1 or air-gapped (the bundled snapshot is used).
+    from . import attack_index
+
+    attack_index.refresh_in_background()
     yield
 
 

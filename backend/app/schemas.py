@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from .engine import technique
 
@@ -81,7 +81,9 @@ class InjectIn(BaseModel):
     @field_validator("attack_techniques")
     @classmethod
     def _norm_techniques(cls, v):
-        return technique.normalize_list(v)
+        # Authoring is strict about the shape of an id (a typo would become a
+        # silent detection gap) and lenient about currency: see InjectOut.
+        return technique.validate_authoring_list(v)
     target_asset: str = Field(default="", max_length=300)
     objective_code: str = Field(default="", max_length=300)
     branches: list = Field(default_factory=list)
@@ -93,6 +95,23 @@ class InjectIn(BaseModel):
 class InjectOut(InjectIn):
     model_config = _orm
     id: int
+
+    @field_validator("attack_techniques")
+    @classmethod
+    def _norm_techniques(cls, v):
+        # Reading back stays permissive: content stored before ids were
+        # validated must still load.
+        return technique.normalize_list(v)
+
+    @computed_field
+    @property
+    def attack_warnings(self) -> list[str]:
+        """Ids the ATT&CK index does not hold as current (unknown, revoked or
+        deprecated). Advisory: the inject is saved either way."""
+        from . import attack_index
+
+        return attack_index.warnings_for(
+            [t for t in self.attack_techniques if isinstance(t, str) and technique.is_valid(t)])
 
 
 class ScenarioCreate(BaseModel):
@@ -428,7 +447,7 @@ class InjectUpdate(BaseModel):
     @field_validator("attack_techniques")
     @classmethod
     def _norm_techniques(cls, v):
-        return technique.normalize_list(v) if v is not None else None
+        return technique.validate_authoring_list(v) if v is not None else None
     target_asset: Optional[str] = Field(default=None, max_length=300)
     objective_code: Optional[str] = Field(default=None, max_length=300)
     branches: Optional[list] = None

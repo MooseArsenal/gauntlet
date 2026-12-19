@@ -18,6 +18,24 @@ DB_URL = os.environ.get(
     f"sqlite:///{BACKEND_DIR / 'gauntlet.db'}",
 )
 
+
+
+def _data_dir() -> Path:
+    """Where the app keeps small files of its own (the ATT&CK index cache).
+    ``GAUNTLET_DATA_DIR`` wins; otherwise the folder holding the SQLite file,
+    otherwise ``backend/data``."""
+    explicit = os.environ.get("GAUNTLET_DATA_DIR", "").strip()
+    if explicit:
+        return Path(explicit)
+    if DB_URL.startswith("sqlite:///") and ":memory:" not in DB_URL:
+        raw = DB_URL[len("sqlite:///"):].split("?")[0]
+        if raw:
+            return Path(raw).resolve().parent
+    return BACKEND_DIR / "data"
+
+
+DATA_DIR = _data_dir()
+
 # When true, a worked example (finance ransomware tabletop) is loaded on an
 # empty database so a fresh checkout has something to run immediately.
 SEED_ON_START = os.environ.get("GAUNTLET_SEED", "1") not in ("0", "false", "False")

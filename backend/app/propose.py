@@ -13,14 +13,15 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import models
+from . import attack_index, models
 from .authoring import assist
 from .authoring.catalog import INJECT_BANK
 from .authoring.generator import _pick_asset
 
-PHASES = ["reconnaissance", "initial-access", "execution", "persistence", "privilege-escalation",
-          "defense-evasion", "credential-access", "discovery", "lateral-movement", "collection",
-          "command-and-control", "exfiltration", "impact"]
+def phases() -> list[str]:
+    """Kill-chain order, from the live ATT&CK index (MITRE split the old
+    defense-evasion tactic into stealth and defense-impairment)."""
+    return attack_index.kill_chain_phases()
 
 
 def phase_of(inject) -> str:
@@ -33,9 +34,12 @@ def phase_of(inject) -> str:
 
 
 def next_phase(current: str) -> str:
-    if current in PHASES and PHASES.index(current) + 1 < len(PHASES):
-        return PHASES[PHASES.index(current) + 1]
-    return "lateral-movement" if current not in PHASES else "impact"
+    order = phases()
+    if current == "defense-evasion":  # the retired tactic, on older scenarios
+        current = "defense-impairment"
+    if current in order and order.index(current) + 1 < len(order):
+        return order[order.index(current) + 1]
+    return "lateral-movement" if current not in order else "impact"
 
 
 def context(db: Session, session: models.Session, scenario: models.Scenario, current) -> dict:

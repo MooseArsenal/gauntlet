@@ -153,7 +153,7 @@ ATTACK_GROUPS: dict[str, dict] = {
         "description": "Aggressive social-engineering crew: help-desk pretexting, MFA fatigue "
                        "and SIM-swaps into rapid privilege abuse and extortion.",
         "sectors": ["telecom", "technology", "financial", "hospitality"],
-        "techniques": ["T1598", "T1656", "T1621", "T1078", "T1486"],
+        "techniques": ["T1598", "T1684.001", "T1621", "T1078", "T1486"],
         "kill_chain": ["recon_osint", "vishing", "pretext_helpdesk", "assume_breach",
                        "ad_enum", "ransomware_deploy"],
         "objectives": [

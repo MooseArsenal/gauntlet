@@ -10,10 +10,13 @@ Pure transforms over data the caller already owns — the API layer scopes + aud
 """
 from __future__ import annotations
 
-from . import models
+from . import attack_index, models
 
-# Navigator schema/version pinning (layer 4.5 / ATT&CK v15 / Navigator 4.9.x).
-_ATTACK_VERSION = "15"
+# Navigator schema/version pinning (layer 4.5 / Navigator 4.9.x). The ATT&CK
+# version is whatever the technique index currently holds, never a literal.
+# Suite hand-off contract: layer metadata names the generator and the schema,
+# and every technique carries a ``result`` (see docs/ATTACK.md).
+LAYER_SCHEMA = "moosearsenal-layer/1"
 _NAVIGATOR_VERSION = "4.9.1"
 _LAYER_VERSION = "4.5"
 
@@ -27,7 +30,7 @@ def _base(name: str, description: str, techniques: list[dict],
           gradient: list[str], max_score: int) -> dict:
     return {
         "name": name,
-        "versions": {"attack": _ATTACK_VERSION, "navigator": _NAVIGATOR_VERSION, "layer": _LAYER_VERSION},
+        "versions": {"attack": attack_index.navigator_attack_version(), "navigator": _NAVIGATOR_VERSION, "layer": _LAYER_VERSION},
         "domain": "enterprise-attack",
         "description": description,
         "sorting": 3,  # descending by score
@@ -35,7 +38,8 @@ def _base(name: str, description: str, techniques: list[dict],
         "techniques": techniques,
         "gradient": {"colors": gradient, "minValue": 0, "maxValue": max(1, max_score)},
         "legendItems": [],
-        "metadata": [{"name": "generator", "value": "Gauntlet"}],
+        "metadata": [{"name": "generator", "value": "Gauntlet"},
+                     {"name": "schema", "value": LAYER_SCHEMA}],
         "showTacticRowBackground": True,
         "tacticRowBackground": "#2A2340",
         "selectTechniquesAcrossTactics": True,
@@ -50,7 +54,9 @@ def scenario_layer(scenario: models.Scenario) -> dict:
             counts[t] = counts.get(t, 0) + 1
     techniques = [
         {"techniqueID": t, "score": n, "color": _C_COVERED,
-         "comment": f"Exercised in {n} inject{'s' if n != 1 else ''}", "enabled": True}
+         "comment": f"Exercised in {n} inject{'s' if n != 1 else ''}", "enabled": True,
+         # In the scenario as written, nothing has been carried out yet.
+         "metadata": [{"name": "result", "value": "planned"}]}
         for t, n in sorted(counts.items())
     ]
     return _base(
@@ -64,7 +70,27 @@ def scenario_layer(scenario: models.Scenario) -> dict:
 
 
 def _scored_events(session: models.Session) -> list[models.TimelineEvent]:
-    return [e for e in session.events if e.kind in ("red_action", "adjudication")]
+    """One event per ruled move. A red-cell move is written as ``red_action``
+    and a facilitator ruling as ``adjudication``; no code path writes both for
+    the same move, and a repeated event id is ignored, so each move counts once."""
+    seen: set = set()
+    out = []
+    for e in session.events:
+        if e.kind not in ("red_action", "adjudication"):
+            continue
+        key = e.id if e.id is not None else id(e)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(e)
+    return out
+
+
+def detection_result(detected: int, attempts: int) -> str:
+    """``missed`` (never detected), ``partial`` (some), ``detected`` (every time)."""
+    if detected <= 0:
+        return "missed"
+    return "detected" if detected >= attempts else "partial"
 
 
 def session_layer(session: models.Session, scenario: models.Scenario) -> dict:
@@ -74,7 +100,8 @@ def session_layer(session: models.Session, scenario: models.Scenario) -> dict:
     tally: dict[str, dict] = {}
     for e in _scored_events(session):
         detected = bool(e.payload.get("detected"))
-        for t in (e.payload.get("techniques") or []):
+        # A move that names the same technique twice is still one attempt.
+        for t in dict.fromkeys(e.payload.get("techniques") or []):
             row = tally.setdefault(t, {"attempts": 0, "detected": 0})
             row["attempts"] += 1
             row["detected"] += 1 if detected else 0
@@ -86,6 +113,8 @@ def session_layer(session: models.Session, scenario: models.Scenario) -> dict:
             "color": _C_DETECTED if r["detected"] else _C_MISSED,
             "comment": f"{r['detected']}/{r['attempts']} detected",
             "enabled": True,
+            "metadata": [{"name": "result",
+                          "value": detection_result(r["detected"], r["attempts"])}],
         })
     return _base(
         name=f"Gauntlet — {session.name} (detection)",

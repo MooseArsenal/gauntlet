@@ -232,7 +232,11 @@ def test_rulings_use_normalised_matching_and_reject_garbage():
         assert r.status_code == 422
         r = c.post(f"/api/sessions/{sid}/red-actions", headers=h, json={"techniques": ["T1003.001"], "target": "SRV-01"})
         assert r.status_code == 201 and r.json()["ruling"]["detected"] is True
-        # authoring stays permissive but normalises well-formed ids
+        # authoring normalises well-formed ids and now refuses malformed ones
+        # (a typo would silently become a detection gap); see test_attack_index
+        r = c.post(f"/api/scenarios/{scn}/injects", headers=h, json={
+            "code": "INJ-09", "title": "x", "attack_techniques": ["t1566.001", "custom-label"]})
+        assert r.status_code == 422
         inj = c.post(f"/api/scenarios/{scn}/injects", headers=h, json={
-            "code": "INJ-09", "title": "x", "attack_techniques": ["t1566.001", "custom-label"]}).json()
-        assert inj["attack_techniques"] == ["T1566.001", "custom-label"]
+            "code": "INJ-09", "title": "x", "attack_techniques": ["t1566.001", "aml.t0051"]}).json()
+        assert inj["attack_techniques"] == ["T1566.001", "AML.T0051"]

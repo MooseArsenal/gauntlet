@@ -232,7 +232,7 @@ ENVIRONMENT_TEMPLATES: dict[str, dict] = {
         ],
         "detections": [
             {"name": "Cloud audit-log analytics", "type": "cloudtrail",
-             "covers": ["T1078.004", "T1098", "T1562", "T1530"], "assets": ["K8S-PROD", "DB-CUST", "SECRETS-KMS"],
+             "covers": ["T1078.004", "T1098", "T1685", "T1530"], "assets": ["K8S-PROD", "DB-CUST", "SECRETS-KMS"],
              "efficacy": 0.6, "latency_min": 7},
             {"name": "SIEM correlation", "type": "siem",
              "covers": ["*"], "assets": ["*"], "efficacy": 0.4, "latency_min": 15},
