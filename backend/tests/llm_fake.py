@@ -46,7 +46,7 @@ def install(monkeypatch, reply=None, **kwargs) -> FakeClient:
     from app import llm
 
     fake = FakeClient(reply, **kwargs)
-    monkeypatch.setenv("GAUNTLET_LLM_PROVIDER", "anthropic")
-    monkeypatch.setenv("GAUNTLET_LLM_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("GAUNTLET_AI_ENABLED", "1")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
     monkeypatch.setattr(llm, "_client", lambda: fake)
     return fake

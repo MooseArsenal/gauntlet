@@ -26,6 +26,8 @@ nothing it says is applied without a person acting on it.
 """
 from __future__ import annotations
 
+import importlib.util
+import logging
 import os
 import re
 from datetime import datetime, timezone
@@ -38,6 +40,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import audit, egress, instance, models
+
+log = logging.getLogger("gauntlet.llm")
 
 DEFAULT_MODEL = "claude-opus-5-5"
 DEFAULT_DAILY_CALLS = 200
@@ -124,13 +128,59 @@ def _int_env(name: str, default: int) -> int:
         return default
 
 
-def provider() -> str:
-    return os.environ.get("GAUNTLET_LLM_PROVIDER", "").strip().lower()
+_TRUE = ("1", "true", "yes", "on")
+_warned: set[str] = set()
+
+
+def _deprecated(old: str, new: str) -> None:
+    """One warning per process per legacy variable. Names only, never values."""
+    if old not in _warned:
+        _warned.add(old)
+        log.warning("%s is deprecated; set %s instead", old, new)
+
+
+def api_key() -> str:
+    """The provider key: ``ANTHROPIC_API_KEY`` (the suite-wide name), falling
+    back to the deprecated ``GAUNTLET_LLM_API_KEY``."""
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if key:
+        return key
+    legacy = os.environ.get("GAUNTLET_LLM_API_KEY", "").strip()
+    if legacy:
+        _deprecated("GAUNTLET_LLM_API_KEY", "ANTHROPIC_API_KEY")
+    return legacy
+
+
+def sdk_available() -> bool:
+    """Is the official ``anthropic`` SDK importable? (No raw-HTTP fallback.)"""
+    try:
+        return importlib.util.find_spec("anthropic") is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def _switched_on() -> bool:
+    flag = os.environ.get("GAUNTLET_AI_ENABLED")
+    if flag is not None and flag.strip() != "":
+        return flag.strip().lower() in _TRUE
+    # Back-compat: a deployment configured before GAUNTLET_AI_ENABLED existed
+    # turned AI assist on with GAUNTLET_LLM_PROVIDER=anthropic plus a key.
+    if os.environ.get("GAUNTLET_LLM_PROVIDER", "").strip().lower() == "anthropic":
+        _deprecated("GAUNTLET_LLM_PROVIDER", "GAUNTLET_AI_ENABLED=1")
+        return True
+    return False
 
 
 def enabled() -> bool:
-    """Is a supported provider configured with a key?"""
-    return provider() == "anthropic" and bool(os.environ.get("GAUNTLET_LLM_API_KEY"))
+    """AI assist is on only when all three hold: ``GAUNTLET_AI_ENABLED`` is
+    truthy, a key is present, and the official SDK is installed."""
+    return _switched_on() and bool(api_key()) and sdk_available()
+
+
+def provider() -> str:
+    """The generator label for model-written drafts ("anthropic"), or "" when
+    AI assist is off. Anthropic, through its SDK, is the only provider."""
+    return "anthropic" if enabled() else ""
 
 
 def model() -> str:
@@ -361,7 +411,7 @@ def _client():
     import anthropic
 
     kwargs = {
-        "api_key": os.environ["GAUNTLET_LLM_API_KEY"],
+        "api_key": api_key(),
         "timeout": timeout_sec(),
         "max_retries": 1,
     }

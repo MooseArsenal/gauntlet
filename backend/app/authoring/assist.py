@@ -7,7 +7,7 @@ Drafts an inject from a short brief. Two generators, one interface:
   fills it with a real asset. High quality, no network, fully reproducible; this
   is what tests and un-configured deployments use.
 * **provider** (opt-in) — a real LLM (e.g. Anthropic), used only when
-  ``GAUNTLET_LLM_PROVIDER`` + key are set. It runs behind a **defensive
+  ``GAUNTLET_AI_ENABLED`` + ``ANTHROPIC_API_KEY`` are set. It runs behind a **defensive
   guardrail**: the system prompt constrains output to blue-team *exercise*
   content (a scenario event + defensive expected actions), and any brief that
   asks for operational offensive tooling is refused. If the provider errors or
