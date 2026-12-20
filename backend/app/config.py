@@ -74,7 +74,10 @@ SECRET_IS_DEFAULT = SECRET_KEY == "dev-insecure-change-me"
 
 # Deployment posture. In "prod", insecure defaults are refused at startup.
 ENV = os.environ.get("GAUNTLET_ENV", "dev").lower()
-IS_PROD = ENV in ("prod", "production")
+# Anything that isn't explicitly a development environment is treated as
+# production, so a typo or an unfamiliar name ("staging", "live") can't
+# silently switch the insecure-default checks off.
+IS_PROD = ENV not in ("dev", "development", "local", "test", "testing")
 
 # Comma-separated allowed CORS origins. Defaults to "*" for local dev; set an
 # explicit list in production (e.g. "https://gauntlet.example.com").
@@ -92,6 +95,32 @@ WORKERS = int(os.environ.get("WEB_CONCURRENCY", os.environ.get("GAUNTLET_WORKERS
 # Registration is open (any visitor may create an organisation); cap how many
 # one address can create in a window (S-11).
 REGISTER_MAX_PER_WINDOW = int(os.environ.get("GAUNTLET_REGISTER_MAX_PER_WINDOW", "5"))
+# Self-service registration creates a new organisation whose first user is its
+# admin, with no email verification. In production that is off unless asked
+# for; the very first organisation can always be created (bootstrap).
+ALLOW_REGISTRATION = _flag("GAUNTLET_ALLOW_REGISTRATION", "0" if IS_PROD else "1")
+# Public base URL used in links sent by email/chat (join links). When unset the
+# request's Host header is used, which the caller controls — set this in
+# production so links can't be pointed at another site.
+PUBLIC_URL = os.environ.get("GAUNTLET_PUBLIC_URL", "").rstrip("/")
+# Number of trusted reverse proxies in front of the app (used with
+# GAUNTLET_TRUST_PROXY): the client address is that many entries from the right
+# of X-Forwarded-For. Entries further left are client-supplied and forgeable.
+TRUSTED_PROXY_HOPS = max(1, int(os.environ.get("GAUNTLET_TRUSTED_PROXY_HOPS", "1") or "1"))
+# Self-registered accounts must follow a link sent to their address before
+# they can sign in (G), so a public instance does not fill with bot accounts.
+# "auto" (the default) requires it whenever SMTP is configured; 1 / 0 force it.
+SIGNUP_CONFIRM = os.environ.get("GAUNTLET_SIGNUP_CONFIRM", "auto").strip().lower()
+SIGNUP_CONFIRM_TTL_HOURS = int(os.environ.get("GAUNTLET_SIGNUP_CONFIRM_TTL_HOURS", "24"))
+
+
+def signup_confirmation_required() -> bool:
+    """Read at call time: the SMTP host is looked up per call, as delivery does."""
+    if SIGNUP_CONFIRM in ("1", "true", "yes", "on"):
+        return True
+    if SIGNUP_CONFIRM in ("0", "false", "no", "off", ""):
+        return False
+    return bool(os.environ.get("GAUNTLET_SMTP_HOST", "").strip())
 
 # Air-gapped mode (D2). When on, every outbound network call (OIDC discovery,
 # LLM authoring assist, tracker push, range adapter, webhook notify) is refused

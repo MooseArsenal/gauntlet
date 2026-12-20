@@ -100,6 +100,7 @@ def test_revocation_list_degrades_a_licence(clean_license, monkeypatch):
     monkeypatch.delenv("GAUNTLET_LICENSE", raising=False)
     with TestClient(app) as c:
         o, admin = _org(c); ha = _h(admin)
+        monkeypatch.setenv("GAUNTLET_OPERATOR_ORGS", str(c.get("/api/auth/me", headers=ha).json()["org_id"]))
         tok = entitlements.issue(priv, tier="enterprise", customer="Acme", exp="2999-01-01")
         serial = entitlements.parse(tok)["serial"]
         st = c.post("/api/admin/license", headers=ha, json={"token": tok}).json()

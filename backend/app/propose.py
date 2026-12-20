@@ -66,12 +66,13 @@ def context(db: Session, session: models.Session, scenario: models.Scenario, cur
 
 
 def draft(db: Session, session: models.Session, scenario: models.Scenario, env: models.Environment,
-          current, brief: str = "") -> dict:
+          current, brief: str = "", allow_llm: bool = True, user=None) -> dict:
     ctx = context(db, session, scenario, current)
     asset = _pick_asset(env, "app")
     org = env.name
     result = assist.generate_inject(phase=ctx["phase"], technique="", org=org, asset=asset,
-                                    brief=(brief + " " + ctx["brief"]).strip())
+                                    brief=(brief + " " + ctx["brief"]).strip(), allow_llm=allow_llm,
+                                    db=db, user=user)
     inj = dict(result["inject"])
     codes = {i.code for i in scenario.injects}
     n = 1

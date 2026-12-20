@@ -53,6 +53,8 @@ def assist_inject(
         result = assist.generate_inject(
             phase=payload.phase, technique=payload.technique, org=org,
             asset=asset, brief=payload.brief,
+            allow_llm=__import__("app.instance", fromlist=["may_use_integrations"]).may_use_integrations(db, user),
+            db=db, user=user,
         )
     except assist.GuardrailError as exc:
         raise HTTPException(422, str(exc))

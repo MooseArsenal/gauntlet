@@ -37,21 +37,50 @@
   }
 
   // ---- account ----
+  // Sign-up confirmation (G): a deployment with mail configured answers 202 to
+  // a registration and sends a link; the link lands here with ?confirm=<token>.
+  function showConfirmNotice(el, email) {
+    el.innerHTML = `<b>Check your inbox.</b> We sent a confirmation link to ${esc(email)}. Follow it to finish creating your account; it works for a day. ` +
+      `<a href="#" id="lnkResend">Send it again</a>`;
+    el.hidden = false;
+    $("lnkResend").addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      try { await api("/api/auth/confirm/resend", "POST", { email }); toast("Sent again, if the address is registered and unconfirmed."); }
+      catch (e) { toast(e.message); }
+    });
+  }
   async function login() {
     $("liErr").hidden = true;
+    const email = $("liEmail").value.trim();
     try {
-      const out = await api("/api/auth/login", "POST", { email: $("liEmail").value.trim(), password: $("liPass").value });
+      const out = await api("/api/auth/login", "POST", { email, password: $("liPass").value });
       if (out.mfa_required) { $("liErr").textContent = "This account uses two-factor sign-in; sign in on the console first."; $("liErr").hidden = false; return; }
       setTokens(out.access_token, out.refresh_token); await boot();
-    } catch (e) { $("liErr").textContent = e.message; $("liErr").hidden = false; }
+    } catch (e) {
+      if (e.status === 403 && /confirm your email/i.test(e.message)) { showConfirmNotice($("liErr"), email); return; }
+      $("liErr").textContent = e.message; $("liErr").hidden = false;
+    }
   }
   async function register() {
     $("rgErr").hidden = true;
     const name = $("rgName").value.trim();
+    const email = $("rgEmail").value.trim();
     try {
-      const out = await api("/api/auth/register", "POST", { org_name: `${name || "My"} lab`, email: $("rgEmail").value.trim(), password: $("rgPass").value, name });
+      const out = await api("/api/auth/register", "POST", { org_name: `${name || "My"} lab`, email, password: $("rgPass").value, name });
+      if (out && out.confirmation_required) { showConfirmNotice($("rgErr"), out.email || email); return; }
       setTokens(out.access_token, out.refresh_token); toast("Welcome. Your workspace is ready."); await boot();
     } catch (e) { $("rgErr").textContent = e.message; $("rgErr").hidden = false; }
+  }
+  async function confirmFromLink(token) {
+    // Scrub the token from the address bar whatever happens; it is single-use.
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* noop */ }
+    try {
+      const out = await api("/api/auth/confirm", "POST", { token });
+      setTokens(out.access_token, out.refresh_token); toast("Email confirmed. Welcome — your workspace is ready.");
+    } catch (e) {
+      if (e.status === 409) toast("That address is already confirmed. Sign in.");
+      else { $("rgErr").textContent = e.message + " Sign up again or ask for a new link from the sign-in card."; $("rgErr").hidden = false; }
+    }
   }
 
   // ---- pick ----
@@ -66,7 +95,7 @@
     const lv = cat.difficulties.find((d) => d.key === difficulty) || {};
     $("diffHint").textContent = side === "red"
       ? `Red on ${difficulty}: ${lv.alert} detections evict you, ${lv.moves} moves, ${lv.foothold ? "a foothold before any crown jewel" : "no foothold needed"}, ${lv.deception ? "canaries live (a touch costs two alert points)" : "no canaries"}, ${lv.hints ? "technique hints on" : "no hints"}${lv.zones ? "" : ", zones hidden"}. Score weight ×${lv.weight}.`
-      : side ? `${side === "exec" ? "Executive" : "Blue"} on ${difficulty}: ${lv.clock} s per decision, ${lv.shuffle ? "options shuffled" : "options in authored order"}, ${lv.distractors ? lv.distractors + " distractor" + (lv.distractors > 1 ? "s" : "") + " mixed in" : "no distractors"}, ${lv.hints ? "hints shown" : "no hints"}, impact ×${lv.impact}. Score weight ×${lv.weight}.`
+      : side ? `${side === "exec" ? "Executive" : "Blue"} on ${difficulty}: ${lv.clock} s per decision, ${lv.shuffle ? "options shuffled" : "options in authored order (worked examples always shuffle)"}, ${lv.distractors ? lv.distractors + " distractor" + (lv.distractors > 1 ? "s" : "") + " mixed in" : "no distractors"}, ${lv.hints ? "hints shown" : "no hints"}, impact ×${lv.impact}. Score weight ×${lv.weight}.`
       : "Pick a side to see what the difficulty changes.";
     const types = side ? (cat.types[side] || []) : [];
     $("pickHint").textContent = side ? "The engine assembles a fresh run from the library each time: a sector environment, an adversary from the pool, the attack that fits." : "Choose a side first.";
@@ -125,7 +154,9 @@
     if (!d) {
       box.hidden = false;
       box.innerHTML = run.terminal ? `<p class="eyebrow">The story ends here</p><p>${esc(run.reason || "There is nothing more to decide.")}</p><button class="btn primary" id="btnFinishNow">See my debrief</button>`
-        : `<p class="eyebrow">No decision in this scene</p><p class="hint">Read it, then continue.</p><button class="btn primary" id="btnContinue">Continue</button>`;
+        : run.addressed === false && run.scene
+          ? `<p class="eyebrow">Another cell's call</p><p class="hint">This scene is addressed to a different cell. Read it, then continue; the engine plays that cell.</p><button class="btn primary" id="btnContinue">Continue</button>`
+          : `<p class="eyebrow">No decision in this scene</p><p class="hint">Read it, then continue.</p><button class="btn primary" id="btnContinue">Continue</button>`;
       const f = $("btnFinishNow"); if (f) f.addEventListener("click", finish);
       const c = $("btnContinue"); if (c) c.addEventListener("click", skip);
       return;
@@ -218,6 +249,8 @@
   }
 
   async function boot() {
+    const confirmTok = new URLSearchParams(location.search).get("confirm");
+    if (confirmTok) await confirmFromLink(confirmTok);
     try { me = await api("/api/auth/me"); } catch (e) { me = null; }
     if (!me) { show("authView"); return; }
     $("userChip").hidden = false; $("userLabel").textContent = me.email;

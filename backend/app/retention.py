@@ -46,7 +46,8 @@ def _delete_sessions(db: Session, session_ids: list[int]) -> None:
         select(models.ImprovementItem).where(models.ImprovementItem.session_id.in_(session_ids))
     ).scalars():
         item.session_id = None
-    for model in (models.Report, models.Certificate, models.Attachment, models.TimelineEvent, models.Observation):
+    for model in (models.Report, models.Certificate, models.Attachment, models.AiDraft,
+                  models.TimelineEvent, models.Observation):
         for row in db.execute(
             select(model).where(model.session_id.in_(session_ids))
         ).scalars():
@@ -126,7 +127,7 @@ def export_org(db: Session, org_id: int) -> dict:
 
     return {
         "organization": dump(org),
-        "users": [dump(u, drop=("password_hash", "mfa_secret")) for u in rows(models.User, org_id=org_id)],
+        "users": [dump(u, drop=("password_hash", "mfa_secret", "mfa_pending_secret")) for u in rows(models.User, org_id=org_id)],
         "environments": [dump(e) for e in rows(models.Environment, org_id=org_id)],
         "scenarios": [dump(s) for s in rows(models.Scenario, org_id=org_id)],
         "objectives": [dump(o) for sid in scn_ids for o in rows(models.Objective, scenario_id=sid)],
@@ -135,6 +136,7 @@ def export_org(db: Session, org_id: int) -> dict:
         "timeline_events": [dump(t) for sid in ses_ids for t in rows(models.TimelineEvent, session_id=sid)],
         "observations": [dump(o) for sid in ses_ids for o in rows(models.Observation, session_id=sid)],
         "reports": [dump(r) for sid in ses_ids for r in rows(models.Report, session_id=sid)],
+        "ai_drafts": [dump(d) for d in rows(models.AiDraft, org_id=org_id)],
         "cohorts": [dump(c) for c in rows(models.Cohort, org_id=org_id)],
         "content_packs": [dump(c) for c in rows(models.ContentPack, org_id=org_id)],
         "cohort_members": [dump(m) for c in rows(models.Cohort, org_id=org_id) for m in rows(models.CohortMember, cohort_id=c.id)],
@@ -173,6 +175,8 @@ def erase_org(db: Session, org_id: int) -> dict:
     counts["session_joins"] = wipe(models.SessionJoin, [org_id], col="org_id")
     cohort_ids = [c.id for c in db.execute(select(models.Cohort).where(models.Cohort.org_id == org_id)).scalars()]
     counts["cohort_members"] = wipe(models.CohortMember, cohort_ids, col="cohort_id") + wipe(models.CohortMember, user_ids, col="user_id")
+    counts["ai_drafts"] = wipe(models.AiDraft, [org_id], col="org_id")
+    counts["llm_usage"] = wipe(models.LlmUsage, [org_id], col="org_id")
     counts["cohorts"] = wipe(models.Cohort, [org_id], col="org_id")
     counts["content_packs"] = wipe(models.ContentPack, [org_id], col="org_id")
     counts["certificates"] = wipe(models.Certificate, [org_id], col="org_id")

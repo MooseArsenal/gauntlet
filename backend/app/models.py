@@ -70,6 +70,12 @@ class User(Base):
     partner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     # The identity provider's id for this user when provisioned over SCIM (M5).
     scim_external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # When the address was confirmed (G). Accounts an admin, SCIM, a class code
+    # or the seed create set this on creation (no column default: the ORM would
+    # apply one to an explicit None); a self-registered account
+    # on a deployment that requires confirmation stays NULL until the link in
+    # the email is followed, and cannot sign in until then.
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     organization: Mapped["Organization"] = relationship(back_populates="users")
@@ -535,3 +541,41 @@ class ContentPack(Base):
     installed_by: Mapped[str] = mapped_column(String(320), default="")
     installed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class LlmUsage(Base):
+    """Per-organisation, per-UTC-day LLM consumption — the server-side quota
+    counter. One row per (org, day); holds counts only, never prompt or
+    response content."""
+
+    __tablename__ = "llm_usage"
+    __table_args__ = (UniqueConstraint("org_id", "day", name="uq_llm_usage_org_day"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    day: Mapped[str] = mapped_column(String(10))  # UTC date, YYYY-MM-DD
+    calls: Mapped[int] = mapped_column(Integer, default=0)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class AiDraft(Base):
+    """A model-drafted document awaiting human review — today the after-action
+    report. Stored as inert JSON; nothing here is applied to scores, scenarios
+    or the exercise record. ``status`` moves draft -> edited when a facilitator
+    changes it."""
+
+    __tablename__ = "ai_drafts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("sessions.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20), default="aar")
+    status: Mapped[str] = mapped_column(String(20), default="draft")  # draft|edited
+    content: Mapped[dict] = mapped_column(JSON, default=dict)
+    model: Mapped[str] = mapped_column(String(80), default="")
+    dropped_claims: Mapped[int] = mapped_column(Integer, default=0)
+    created_by: Mapped[int | None] = mapped_column(Integer, nullable=True)  # user id
+    updated_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
