@@ -29,7 +29,8 @@
     let partner = ""; try { partner = localStorage.getItem("gauntlet-partner-token") || ""; } catch (e) { /* noop */ }
     if (partner && !document.getElementById("partnerBar")) {
       const bar = document.createElement("div"); bar.id = "partnerBar"; bar.className = "partner-bar";
-      bar.innerHTML = `<span>Acting for <b>${b.name}</b> via your partner account.</span><button class="btn ghost small" id="btnPartnerReturn">Return to partner console</button>`;
+      bar.innerHTML = `<span>Acting for <b></b> via your partner account.</span><button class="btn ghost small" id="btnPartnerReturn">Return to partner console</button>`;
+      bar.querySelector("b").textContent = b.name;  // org-controlled text: never parsed as HTML
       document.body.insertBefore(bar, document.body.firstChild.nextSibling);
       document.getElementById("btnPartnerReturn").addEventListener("click", () => {
         try { localStorage.setItem("gauntlet-token", partner); localStorage.removeItem("gauntlet-partner-token"); localStorage.removeItem("gauntlet-refresh"); } catch (e) { /* noop */ }

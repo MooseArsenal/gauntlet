@@ -92,19 +92,36 @@ _states: dict[str, tuple[str, float]] = {}
 _state_lock = threading.Lock()
 
 
-def _remember_state(state: str, nonce: str) -> None:
+# state -> binder: the random value set as an HttpOnly cookie on the browser
+# that began the login. The callback must present it, so a callback URL minted
+# by one person cannot sign a different browser in (login CSRF).
+_binders: dict[str, str] = {}
+_MAX_PENDING = 5000
+
+
+def _remember_state(state: str, nonce: str, binder: str = "") -> None:
     now = time.time()
     with _state_lock:
         for k, (_, exp) in list(_states.items()):
             if exp < now:
                 _states.pop(k, None)
+                _binders.pop(k, None)
+        while len(_states) >= _MAX_PENDING:   # unauthenticated endpoint: bound memory
+            oldest = next(iter(_states))
+            _states.pop(oldest, None)
+            _binders.pop(oldest, None)
         _states[state] = (nonce, now + _STATE_TTL)
+        if binder:
+            _binders[state] = binder
 
 
-def _take_state(state: str) -> str | None:
+def _take_state(state: str, binder: str | None = None) -> str | None:
     with _state_lock:
         rec = _states.pop(state, None)
+        expected = _binders.pop(state, "")
     if rec is None or rec[1] < time.time():
+        return None
+    if expected and not secrets.compare_digest(expected, binder or ""):
         return None
     return rec[0]
 
@@ -112,7 +129,7 @@ def _take_state(state: str) -> str | None:
 # --------------------------------------------------------------------------- #
 # flow
 # --------------------------------------------------------------------------- #
-def authorization_url() -> str:
+def authorization_url(binder: str = "") -> str:
     """Build the provider authorization URL and stash the CSRF state + nonce."""
     if not OIDC_ENABLED:
         raise OidcError("OIDC SSO is not configured")
@@ -120,7 +137,7 @@ def authorization_url() -> str:
 
     state = secrets.token_urlsafe(24)
     nonce = secrets.token_urlsafe(24)
-    _remember_state(state, nonce)
+    _remember_state(state, nonce, binder)
     params = {
         "response_type": "code",
         "client_id": OIDC_CLIENT_ID,
@@ -177,14 +194,14 @@ def verify_id_token(id_token: str, jwks: dict, nonce: str | None = None) -> dict
     return claims
 
 
-def complete_login(code: str, state: str) -> dict:
+def complete_login(code: str, state: str, binder: str | None = None) -> dict:
     """Full callback: validate state, exchange code, verify id_token.
 
     Returns the verified claims (with ``sub`` and, usually, ``email``).
     """
     if not OIDC_ENABLED:
         raise OidcError("OIDC SSO is not configured")
-    nonce = _take_state(state)
+    nonce = _take_state(state, binder)
     if nonce is None:
         raise OidcError("unknown or expired login state")
     token_response = exchange_code(code)

@@ -79,6 +79,19 @@ def shadow_for(db: Session, user: models.User, client: models.Organization) -> m
     return row
 
 
+def disable_shadows(db: Session, user: models.User) -> int:
+    """Deactivate and sign out every client-organisation shadow account that
+    belongs to ``user``. Called when the partner user is deactivated or stops
+    being an admin, so their access to client tenants ends with it."""
+    from . import security
+    n = 0
+    for shadow in db.execute(select(models.User).where(models.User.partner_user_id == user.id)).scalars():
+        shadow.is_active = False
+        security.revoke_all_refresh(db, shadow.id)
+        n += 1
+    return n
+
+
 def unlink(db: Session, partner_org_id: int, client_org_id: int) -> None:
     link = link_for(db, partner_org_id, client_org_id)
     if link is None:
@@ -87,4 +100,5 @@ def unlink(db: Session, partner_org_id: int, client_org_id: int) -> None:
     for shadow in db.execute(select(models.User).where(models.User.org_id == client_org_id,
                                                         models.User.partner_user_id.in_(partner_user_ids))).scalars():
         shadow.is_active = False
+        __import__("app.security", fromlist=["revoke_all_refresh"]).revoke_all_refresh(db, shadow.id)
     db.delete(link)

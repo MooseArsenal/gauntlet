@@ -24,7 +24,9 @@ def propose_next(session_id: int, payload: schemas.ProposeIn, request: Request,
     env = db.get(models.Environment, scenario.environment_id)
     current = _current_inject(db, s)
     try:
-        out = propose.draft(db, s, scenario, env, current, brief=payload.brief)
+        from .. import instance
+        out = propose.draft(db, s, scenario, env, current, brief=payload.brief,
+                            allow_llm=instance.may_use_integrations(db, user))
     except assist.GuardrailError as exc:
         raise HTTPException(422, str(exc))
     audit.record(db, "session.propose", request=request, user=user,

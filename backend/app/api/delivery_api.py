@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import audit, delivery, models, schemas, ws
+from .. import audit, config, delivery, instance, models, schemas, ws
 from ..database import get_db
 from ..security import require_facilitator, require_staff, scope_or_404
 from .sessions import ACTIVE, require_status
@@ -14,12 +14,16 @@ router = APIRouter(tags=["delivery"])
 
 
 def _base(request: Request) -> str:
-    return f"{request.base_url.scheme}://{request.base_url.netloc}"
+    # Prefer the configured public URL: the Host header is caller-controlled,
+    # and these links go out in mail sent from the operator's address.
+    return config.PUBLIC_URL or f"{request.base_url.scheme}://{request.base_url.netloc}"
 
 
 @router.get("/api/delivery/channels")
-def channels(user: models.User = Depends(require_staff)):
+def channels(user: models.User = Depends(require_staff), db: Session = Depends(get_db)):
     """Which senders this deployment has configured (never the secrets)."""
+    if not instance.may_use_integrations(db, user):
+        return {"channels": {}, "airgapped": config.AIRGAPPED}
     return {"channels": delivery.configured(), "airgapped": __import__("app.config", fromlist=["AIRGAPPED"]).AIRGAPPED}
 
 
@@ -29,6 +33,7 @@ def deliver(session_id: int, payload: schemas.DeliverIn, request: Request,
     """Send an inject (default: the current one) to the people who joined the
     addressed cells and/or a team channel. Recorded on the timeline either way."""
     s = scope_or_404(db.get(models.Session, session_id), user)
+    instance.require_integrations(db, user, "Outbound delivery (email, Slack, Teams, webhook)")
     require_status(s, *ACTIVE)
     scenario = db.get(models.Scenario, s.scenario_id)
     code = payload.inject_code or s.current_inject_code
@@ -56,6 +61,7 @@ def invite(session_id: int, payload: schemas.InviteIn, request: Request,
            user: models.User = Depends(require_facilitator), db: Session = Depends(get_db)):
     """Send the join code and link to named addresses and/or a team channel."""
     s = scope_or_404(db.get(models.Session, session_id), user)
+    instance.require_integrations(db, user, "Outbound delivery (email, Slack, Teams, webhook)")
     if s.status == "complete":
         raise HTTPException(409, "the exercise is complete")
     if not s.join_code:

@@ -32,9 +32,11 @@ _RATING_WEIGHT = {"met": 1.0, "partial": 0.5, "missed": 0.0}
 
 
 def new_serial() -> str:
-    """GC-YYYY-XXXXXXXX: readable, unguessable (40 bits of randomness)."""
+    """GC-YYYY-<20 hex>: 80 bits of randomness. The public verify endpoint
+    returns the certificate's figures to anyone holding the serial, so the
+    serial has to be infeasible to guess or enumerate."""
     year = datetime.now(timezone.utc).year
-    return f"GC-{year}-{secrets.token_hex(4).upper()}"
+    return f"GC-{year}-{secrets.token_hex(10).upper()}"
 
 
 def canonical(payload: dict) -> str:

@@ -6,7 +6,7 @@ control cell, and never another cell's view.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -88,6 +88,10 @@ def environment_cell_view(
     cell's control status."""
     env = scope_or_404(db.get(models.Environment, env_id), user)
     scenario = scope_or_404(db.get(models.Scenario, scenario_id), user)
+    if scenario.environment_id != env.id:
+        # Otherwise a participant could read any environment in the org through
+        # the cell roster of a scenario they happen to be seated in.
+        raise HTTPException(404, "environment not found")
     cell_key = resolve_cell_for_scenario(db, scenario, user, cell_key)
     return visibility.filter_environment(env, scenario, cell_key)
 

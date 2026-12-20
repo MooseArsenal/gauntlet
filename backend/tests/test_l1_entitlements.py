@@ -77,9 +77,11 @@ def test_status_grace_and_degrade(monkeypatch):
         db.close()
 
 
-def test_admin_install_and_remove_and_visibility():
+def test_admin_install_and_remove_and_visibility(monkeypatch):
     with TestClient(app) as c:
         o, admin = _org(c); ha = _h(admin)
+        # the licence is deployment-wide: only the operator organisation manages it
+        monkeypatch.setenv("GAUNTLET_OPERATOR_ORGS", str(c.get("/api/auth/me", headers=ha).json()["org_id"]))
         st = c.get("/api/license", headers=ha).json()
         assert st["tier"] == "enterprise" and st["licensed"] and "labels" in st
         em = f"f{o}@ex.com"
