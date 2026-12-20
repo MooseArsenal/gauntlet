@@ -312,7 +312,7 @@ def move(db: Session, s: models.Session, scenario: models.Scenario, user: models
     bad = engagements.unknown_techniques(techniques, base_env, scene_techs)
     if bad:
         raise HTTPException(422, f"{', '.join(bad)}: not a technique this engagement knows. "
-                                 "Use ATT&CK ids (T1234 or T1234.001) that the adversary, the scenes or the environment's controls name.")
+                                 "Use ATT&CK ids (for example T1566 or T1566.001) that the adversary, the scenes or the environment's controls name.")
     env = engagements.scaled_environment(base_env, solo.get("difficulty", "standard"))
     ruling = adjudication.adjudicate(env, techniques, target)
     moves = int(solo.get("moves") or 0) + 1

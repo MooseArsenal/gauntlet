@@ -8,21 +8,13 @@
   let me = null;
   let members = [];
 
-  function token() { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
+  function token() { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
   function toast(m) { const el = $("toast"); el.textContent = m; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => (el.hidden = true), 2600); }
-  function initTheme() {
-    let t = "dark"; try { t = localStorage.getItem("gauntlet-theme") || "light"; } catch (e) { /* noop */ }
-    document.documentElement.setAttribute("data-theme", t);
-    $("btnTheme").addEventListener("click", () => {
-      const n = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", n);
-      try { localStorage.setItem("gauntlet-theme", n); } catch (e) { /* noop */ }
-    });
-  }
+  function initTheme() { /* theme.js, loaded in <head>, applies the saved theme and wires #btnTheme */ }
   async function api(path, method = "GET", body) {
     const headers = {};
     if (body) headers["Content-Type"] = "application/json";
@@ -145,7 +137,7 @@
     $("brandPanel").querySelector(".eyebrow").innerHTML = `Branding ${brandOn ? '<span class="hint">— your name, colour and logo on the console and every PDF</span>' : '<span class="pill">Team</span> <span class="hint">— not in this deployment\'s tier</span>'}`;
     $("brandPanel").querySelectorAll("input,button").forEach((el) => { el.disabled = !brandOn; });
     if (brandOn) {
-      try { const b = await api("/api/branding"); if (b.custom) { $("brName").value = b.name; $("brTag").value = b.tagline || ""; $("brAccent").value = b.accent || "#d9480f"; $("brFooter").value = b.footer || ""; } } catch (e) { /* noop */ }
+      try { const b = await api("/api/branding"); if (b.custom) { $("brName").value = b.name; $("brTag").value = b.tagline || ""; $("brAccent").value = b.accent || "#b0472c"; $("brFooter").value = b.footer || ""; } } catch (e) { /* noop */ }
     }
     const lnk = $("lnkPartner"); if (lnk) lnk.hidden = !lic.features.includes("partner_mode");
     const lnkC = $("lnkClassroom"); if (lnkC) lnkC.hidden = !lic.features.includes("education");

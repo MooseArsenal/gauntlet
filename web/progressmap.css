@@ -2,12 +2,12 @@
    Defines the phase palette here too, so the console gets it without editor.css. */
 :root{
   /* Phase inks — restrained, print-safe; the current phase is the only warm one. */
-  --ph-initial-access:#2F5D7C; --ph-execution:#4A6D8C; --ph-persistence:#7A6C3F;
-  --ph-privilege-escalation:#8C5A3A; --ph-defense-evasion:#6B6B6B;
-  --ph-credential-access:#9A6700; --ph-discovery:#3F7A6A;
-  --ph-command-and-control:#5B5B8C; --ph-lateral-movement:#1E7A4B;
-  --ph-collection:#7A4F6D; --ph-exfiltration:#A8412E; --ph-impact:#D9480F;
-  --ph-recovery:#1E7A4B; --ph-other:#5B6469; --ph-default:#5B6469;
+  --ph-initial-access:var(--azure); --ph-execution:var(--azure); --ph-persistence:var(--warn);
+  --ph-privilege-escalation:var(--accent-deep); --ph-defense-evasion:var(--ink-soft);
+  --ph-credential-access:var(--brass); --ph-discovery:var(--good);
+  --ph-command-and-control:var(--azure); --ph-lateral-movement:var(--good);
+  --ph-collection:var(--accent-deep); --ph-exfiltration:var(--accent-deep); --ph-impact:var(--accent);
+  --ph-recovery:var(--good); --ph-other:var(--ink-faint); --ph-default:var(--ink-faint);
 }
 
 .killchain{padding:.4rem 0 .3rem;background:transparent;border:0;border-bottom:1px dotted var(--rule);margin-bottom:.2rem}
@@ -18,14 +18,14 @@
   font-variant-numeric:tabular-nums}
 
 .kc-rail{position:relative;padding:.2rem 0 .1rem}
-.kc-track,.kc-fill{position:absolute;top:12px;left:14px;right:14px;height:3px;border-radius:0}
-.kc-track{background:var(--line)}
-.kc-fill{right:auto;background:var(--rule)}
+.kc-track,.kc-fill{position:absolute;top:12px;left:14px;right:14px;height:3px;border-radius:2px}
+.kc-track{background:var(--line-strong)}
+.kc-fill{right:auto;background:var(--accent)}
 @media (prefers-reduced-motion: no-preference){ .kc-fill{transition:width .5s cubic-bezier(.4,0,.2,1)} }
 
 .kc-stops{list-style:none;display:flex;justify-content:space-between;margin:0;padding:0;position:relative}
 .kc-stop{display:flex;flex-direction:column;align-items:center;gap:.25rem;flex:1;min-width:0;text-align:center}
-.kc-dot{width:14px;height:14px;border-radius:0;background:var(--surface);
+.kc-dot{width:14px;height:14px;border-radius:4px;background:var(--surface);
   border:1.5px solid var(--rule);display:grid;place-items:center;font-size:.6rem;color:var(--bg);
   z-index:1;transition:transform .2s ease}
 .kc-lbl{font-size:.56rem;font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);line-height:1.15;max-width:82px;white-space:normal}
@@ -34,8 +34,8 @@
 /* States */
 .kc-done .kc-dot{background:var(--rule);border-color:var(--rule);color:var(--bg);font-weight:700}
 .kc-done .kc-lbl{color:var(--ink-soft)}
-.kc-current .kc-dot{background:var(--crit);border-color:var(--crit);
-  box-shadow:0 0 0 3px var(--crit-wash)}
+.kc-current .kc-dot{background:var(--accent);border-color:var(--accent-deep);
+  box-shadow:0 0 0 3px var(--accent-weak-2)}
 .kc-current .kc-lbl{color:var(--ink);font-weight:700}
 .kc-upcoming .kc-dot{background:var(--surface-2)}
 .kc-coverage .kc-stop .kc-dot{background:var(--ph);border-color:var(--ph);opacity:.9}
@@ -44,7 +44,7 @@
 @media (prefers-reduced-motion: no-preference){
   .kc-current .kc-dot{animation:kc-pulse 2s ease-in-out infinite}
   @keyframes kc-pulse{
-    0%,100%{box-shadow:0 0 0 3px var(--crit-wash)}
+    0%,100%{box-shadow:0 0 0 3px var(--accent-weak-2)}
     50%{box-shadow:0 0 0 6px transparent}
   }
   .kc-pop{animation:kc-pop .45s ease}
@@ -53,5 +53,5 @@
 
 /* Editor coverage strip floats over the top of the canvas */
 .ed-coverage{position:absolute;top:0;left:0;right:0;z-index:5;margin:0;padding:.4rem .9rem .3rem;
-  background:var(--surface);border-bottom:1px solid var(--line)}
+  background:var(--surface);border-bottom:1px solid var(--line-strong)}
 .ed-coverage .kc-head{margin-bottom:.35rem}

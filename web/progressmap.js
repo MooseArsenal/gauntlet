@@ -13,19 +13,50 @@
  */
 (() => {
   "use strict";
+  // Fallback order, used until /api/attack/tactics answers (and offline). MITRE
+  // split the old "defense-evasion" tactic into "stealth" and
+  // "defense-impairment"; the old name stays so earlier scenarios still sort.
   const PHASES = ["initial-access", "execution", "persistence", "privilege-escalation",
-    "defense-evasion", "credential-access", "discovery", "lateral-movement",
-    "command-and-control", "collection", "exfiltration", "impact", "recovery"];
+    "stealth", "defense-impairment", "defense-evasion", "credential-access", "discovery",
+    "lateral-movement", "command-and-control", "collection", "exfiltration", "impact", "recovery"];
   const LABEL = {
     "initial-access": "Initial access", "execution": "Execution", "persistence": "Persistence",
     "privilege-escalation": "Priv-esc", "defense-evasion": "Evasion",
+    "stealth": "Stealth", "defense-impairment": "Impair defences",
+    "reconnaissance": "Recon",
     "credential-access": "Cred access", "discovery": "Discovery",
     "lateral-movement": "Lateral move", "command-and-control": "C2",
     "collection": "Collection", "exfiltration": "Exfiltration", "impact": "Impact",
     "recovery": "Recovery", "other": "Other",
   };
   const order = (p) => { const i = PHASES.indexOf(p); return i === -1 ? PHASES.length : i; };
-  const color = (p) => `var(--ph-${(p || "default").replace(/[^a-z-]/g, "") || "default"}, var(--muted))`;
+  // The two tactics that replaced defense-evasion keep its colour.
+  const COLOR_AS = { "stealth": "defense-evasion", "defense-impairment": "defense-evasion" };
+  const color = (p) => `var(--ph-${((COLOR_AS[p] || p) || "default").replace(/[^a-z-]/g, "") || "default"}, var(--muted))`;
+
+  // Tactic order comes from the server's live ATT&CK index. The product's own
+  // phases that are not ATT&CK tactics (the retired defense-evasion, recovery)
+  // keep their place; short labels above win over MITRE's full names.
+  function adoptTactics(data) {
+    const phases = (data && Array.isArray(data.phases)) ? data.phases.filter((p) => /^[a-z][a-z0-9-]{1,60}$/.test(p)) : [];
+    if (phases.length < 10) return;
+    const next = phases.slice();
+    const at = next.indexOf("defense-impairment");
+    if (!next.includes("defense-evasion")) next.splice(at === -1 ? next.length : at + 1, 0, "defense-evasion");
+    if (!next.includes("recovery")) next.push("recovery");
+    PHASES.splice(0, PHASES.length, ...next);
+    (data.tactics || []).forEach((t) => { if (t && t.shortname && t.name && !LABEL[t.shortname]) LABEL[t.shortname] = String(t.name); });
+  }
+  // Asked once per page, the first time the map is drawn (by then the user is
+  // signed in); the map is redrawn on every update, so the order is picked up.
+  let tacticsAsked = false;
+  function loadTactics() {
+    if (tacticsAsked || typeof fetch !== "function") return;
+    let t = ""; try { t = sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { /* noop */ }
+    tacticsAsked = true;
+    fetch("/api/attack/tactics", { headers: t ? { Authorization: `Bearer ${t}` } : {} })
+      .then((r) => (r.ok ? r.json() : null)).then(adoptTactics).catch(() => { /* keep the fallback */ });
+  }
 
   // Build a technique → phase lookup from the inject bank (authoritative), so we
   // never hard-code an ATT&CK table.
@@ -60,6 +91,7 @@
   /* opts: { injects, bank, mode: 'live'|'coverage', currentCode, firedCodes:Set } */
   function render(container, opts) {
     if (!container) return;
+    loadTactics();
     const { stages, phaseOf } = build(opts.injects || [], opts.bank || []);
     if (!stages.length) { container.hidden = true; container.innerHTML = ""; return; }
     container.hidden = false;

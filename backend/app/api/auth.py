@@ -202,6 +202,11 @@ def login(payload: schemas.LoginIn, request: Request, db: Session = Depends(get_
 
     throttle.reset(key)
     throttle.reset(acct)
+    # The password is correct: if its stored hash predates the current
+    # iteration count, replace it now (the only moment the plaintext is known).
+    if security.upgrade_password_hash(user, payload.password):
+        audit.record(db, "auth.password.rehash", request=request, user=user)
+        db.commit()
     if _unconfirmed(user) and signup_confirmation_required():
         # The password was right, so telling this person is not enumeration.
         audit.record(db, "auth.login.unconfirmed", request=request, user=user)

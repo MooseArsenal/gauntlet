@@ -7,7 +7,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
 
-  function token() { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
+  function token() { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
   async function api(path, method = "GET", body) {
     const headers = {};
     if (body) headers["Content-Type"] = "application/json";
@@ -371,15 +371,7 @@
   ];
 
   // ---- init -------------------------------------------------------------- //
-  function initTheme() {
-    let t = "dark"; try { t = localStorage.getItem("gauntlet-theme") || "light"; } catch (e) { /* noop */ }
-    document.documentElement.setAttribute("data-theme", t);
-    $("btnTheme").addEventListener("click", () => {
-      const n = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", n);
-      try { localStorage.setItem("gauntlet-theme", n); } catch (e) { /* noop */ }
-    });
-  }
+  function initTheme() { /* theme.js, loaded in <head>, applies the saved theme and wires #btnTheme */ }
   function init() {
     initTheme();
     if (!token()) { location.href = "/index.html"; return; }

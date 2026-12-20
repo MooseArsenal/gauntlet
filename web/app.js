@@ -13,14 +13,19 @@
   // ---- auth tokens ------------------------------------------------------- //
   // Access token is short-lived; a rotating refresh token (M9) buys a new one
   // silently on 401 so the session survives past the access TTL.
+  // Both live in sessionStorage, never localStorage: they end with the tab
+  // instead of sitting in the browser profile on disk. brand.js (loaded first
+  // on every page) moves tokens an earlier version left in localStorage across
+  // once and deletes them, and keeps this origin's open tabs in step.
   const TOKEN_KEY = "gauntlet-token";
   const REFRESH_KEY = "gauntlet-refresh";
-  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
-  function setToken(t) { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) { /* noop */ } }
-  function getRefresh() { try { return localStorage.getItem(REFRESH_KEY) || ""; } catch (e) { return ""; } }
-  function setRefresh(t) { try { t ? localStorage.setItem(REFRESH_KEY, t) : localStorage.removeItem(REFRESH_KEY); } catch (e) { /* noop */ } }
-  function setTokens(access, refresh) { setToken(access || ""); if (refresh !== undefined) setRefresh(refresh || ""); }
-  function clearTokens() { setToken(""); setRefresh(""); }
+  function shareSession() { if (window.GauntletSession) window.GauntletSession.publish(); }
+  function getToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
+  function setToken(t) { try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* noop */ } }
+  function getRefresh() { try { return sessionStorage.getItem(REFRESH_KEY) || ""; } catch (e) { return ""; } }
+  function setRefresh(t) { try { t ? sessionStorage.setItem(REFRESH_KEY, t) : sessionStorage.removeItem(REFRESH_KEY); } catch (e) { /* noop */ } }
+  function setTokens(access, refresh) { setToken(access || ""); if (refresh !== undefined) setRefresh(refresh || ""); shareSession(); }
+  function clearTokens() { setToken(""); setRefresh(""); shareSession(); }
 
   // Serialise refresh attempts so a burst of 401s triggers only one rotation.
   let refreshInflight = null;
@@ -77,16 +82,7 @@
   }
 
   // ---- theme ------------------------------------------------------------- //
-  function initTheme() {
-    let t = "dark";
-    try { t = localStorage.getItem("gauntlet-theme") || "light"; } catch (e) { /* noop */ }
-    document.documentElement.setAttribute("data-theme", t);
-    $("btnTheme").addEventListener("click", () => {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      try { localStorage.setItem("gauntlet-theme", next); } catch (e) { /* noop */ }
-    });
-  }
+  function initTheme() { /* theme.js, loaded in <head>, applies the saved theme and wires #btnTheme */ }
 
   // ---- auth views -------------------------------------------------------- //
   // S1: the doors. A facilitator chooses "Run an exercise" once and lands on
@@ -848,7 +844,7 @@
       `<p class="sub">Rate each objective while the room is still here. Anything the room agrees to fix goes on the improvement list now, with an owner later.</p>` +
       `<h2>Objectives</h2><table class="dfields hw-table"><tbody>${rows || '<tr><td class="muted">No objectives declared.</td></tr>'}</tbody></table>` +
       scoreRows +
-      `<h2>Improvement items</h2><ul class="hw-items" id="hwItems">${items.map((i) => `<li><span class="pill">${escapeHtml(i.severity)}</span> ${escapeHtml(i.title)}</li>`).join("") || '<li class="muted">Nothing logged yet.</li>'}</ul>` +
+      `<h2>Improvement items</h2><ul class="hw-items" id="hwItems">${items.map((i) => `<li><span class="sev sev-${escapeHtml(i.severity)}">${escapeHtml(i.severity)}</span> ${escapeHtml(i.title)}</li>`).join("") || '<li class="muted">Nothing logged yet.</li>'}</ul>` +
       `<div class="row"><input id="hwTitle" placeholder="e.g. Enforce MFA on the VPN for all contractors" style="flex:1"><select id="hwSev"><option>high</option><option selected>medium</option><option>low</option></select><button class="btn" id="hwAdd">Log item</button></div>` +
       `<p class="hint">Three questions to ask the room: What went well? What surprised us? What one control would have changed the outcome?</p>` +
       (lastState.session.status !== "complete" ? `<div class="modal-actions"><button class="btn primary" id="hwComplete">Complete exercise</button></div>` : "");
@@ -865,7 +861,7 @@
       if (!title) return;
       try {
         const it = await api("/api/improvements", "POST", { title, severity: $("hwSev").value, session_id: currentSid, description: "Raised at the hotwash." });
-        const li = document.createElement("li"); li.innerHTML = `<span class="pill">${escapeHtml(it.severity)}</span> ${escapeHtml(it.title)}`;
+        const li = document.createElement("li"); li.innerHTML = `<span class="sev sev-${escapeHtml(it.severity)}">${escapeHtml(it.severity)}</span> ${escapeHtml(it.title)}`;
         const ul = $("hwItems"); if (ul.querySelector(".muted")) ul.innerHTML = ""; ul.appendChild(li); $("hwTitle").value = "";
         toast("Improvement item logged.");
       } catch (e) { toast(e.message); }

@@ -13,7 +13,7 @@ docker compose up -d --build
 docker compose logs -f app        # wait for "Application startup complete"
 ```
 
-Open `http://<host>:8000/`, register the first organisation, then add members
+Open `http://localhost:8020/` on the host, register the first organisation, then add members
 from the **Members** page. Put a TLS-terminating reverse proxy (Caddy, nginx,
 Traefik) in front and keep `GAUNTLET_TRUST_PROXY=1` so lockouts and audit
 entries see real client addresses.
@@ -33,6 +33,23 @@ set `GAUNTLET_AIRGAPPED=1` in `.env`. Every outbound call site (SSO discovery,
 LLM assist, tracker sync, range adapters, reminder webhooks) then fails closed
 and the console shows the AIR-GAPPED badge. See `docs/AIRGAPPED.md`.
 
+## Ports and what is published
+
+Gauntlet's port is **8020** (each MooseArsenal product has its own, so they
+run side by side). The compose file publishes it on `127.0.0.1` only: reach it
+through your TLS proxy on the same host. `GAUNTLET_PORT` changes the host
+port; `GAUNTLET_BIND=0.0.0.0` publishes it on every interface (only do that on
+a network you trust, since the container itself speaks plain HTTP). The
+database is never published: the app reaches it on the compose network, and
+compose refuses to start until `POSTGRES_PASSWORD` is set.
+
+## ATT&CK data
+
+Technique names, tactics and currency come from MITRE's Enterprise bundle. A
+snapshot ships in the image; a running instance refreshes its own copy in the
+background (to `GAUNTLET_DATA_DIR`, `/srv/gauntlet/data` in the image) unless
+`GAUNTLET_ATTACK_OFFLINE=1` or `GAUNTLET_AIRGAPPED=1`. See `docs/ATTACK.md`.
+
 ## One worker per container
 
 Login throttling, WebSocket tickets, OIDC login state and real-time timers are
@@ -47,6 +64,7 @@ interfaces: `throttle.py`, `ws_ticket.py`, `oidc.py` state, `scheduler.py`).
 - [ ] `GAUNTLET_SECRET_KEY` is 32+ random bytes and stored in a secret manager, not the compose file.
 - [ ] Postgres, not SQLite, for anything beyond a single facilitator.
 - [ ] `GAUNTLET_SEED=0` — the demo organisation and its account do not exist.
+- [ ] `GAUNTLET_ALLOW_REGISTRATION` left unset (off) unless strangers are meant to create organisations.
 - [ ] TLS at the proxy; `GAUNTLET_TRUST_PROXY=1`; proxy overwrites `X-Forwarded-For`.
 - [ ] `GAUNTLET_CORS_ORIGINS` empty (the console is same-origin) or an explicit list — the wildcard default is refused in production.
 - [ ] `GAUNTLET_ENCRYPT_AT_REST=1` with an explicit `GAUNTLET_DATA_KEYS` keyring if environments hold real asset inventories.

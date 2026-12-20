@@ -110,7 +110,7 @@ INJECT_BANK: dict[str, dict] = {
     },
     "bec_wire_request": {
         "phase": "impact", "channel": "email", "target_zone": "user",
-        "techniques": ["T1656"], "objective_hint": "prevent-loss",
+        "techniques": ["T1684.001"], "objective_hint": "prevent-loss",
         "title": "Urgent wire-transfer request from a spoofed executive",
         "narrative": ("Finance at {org} receives an urgent wire-change request appearing "
                       "to come from an executive, pressuring an immediate payment."),
@@ -271,7 +271,7 @@ INJECT_BANK.update({
     },
     "pretext_helpdesk": {
         "phase": "initial-access", "channel": "phone", "target_zone": "user",
-        "techniques": ["T1598", "T1656"], "objective_hint": "detect",
+        "techniques": ["T1598", "T1684.001"], "objective_hint": "detect",
         "title": "Help-desk pretext — password reset",
         "narrative": ("Someone contacts the {org} help desk posing as a travelling executive "
                       "and requests an urgent password reset, bypassing normal checks."),

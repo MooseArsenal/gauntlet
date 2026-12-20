@@ -78,7 +78,7 @@ Caddy. Compose reads `docker-compose.override.yml` automatically:
 services:
   app:
     ports: !override
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8020:8020"
 ```
 
 Then:
@@ -86,7 +86,7 @@ Then:
 ```bash
 docker compose up -d --build
 docker compose logs -f app       # until "Application startup complete"
-curl -s http://127.0.0.1:8000/api/health
+curl -s http://127.0.0.1:8020/api/health
 ```
 
 ## Caddy in front
@@ -105,7 +105,7 @@ apt-get update && apt-get install -y caddy
 # /etc/caddy/Caddyfile
 try.moosearsenal.com {
     encode zstd gzip
-    reverse_proxy 127.0.0.1:8000
+    reverse_proxy 127.0.0.1:8020
 
     # The app sets its own CSP, HSTS and the rest; Caddy only hides itself.
     header -Server

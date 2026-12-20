@@ -13,7 +13,7 @@
   let scenarioCache = {};
   let socket = null;
 
-  function token() { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
+  function token() { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
   async function api(path, method = "GET", body) {
     const t = token();
     const headers = t ? { Authorization: `Bearer ${t}` } : {};
@@ -31,15 +31,7 @@
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-  function initTheme() {
-    let t = "dark"; try { t = localStorage.getItem("gauntlet-theme") || "light"; } catch (e) { /* noop */ }
-    document.documentElement.setAttribute("data-theme", t);
-    $("btnTheme").addEventListener("click", () => {
-      const n = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", n);
-      try { localStorage.setItem("gauntlet-theme", n); } catch (e) { /* noop */ }
-    });
-  }
+  function initTheme() { /* theme.js, loaded in <head>, applies the saved theme and wires #btnTheme */ }
   function setLive(on) {
     const p = $("livePill");
     p.textContent = on ? "live" : "offline";

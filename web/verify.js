@@ -7,15 +7,7 @@
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-  function initTheme() {
-    let t = "light"; try { t = localStorage.getItem("gauntlet-theme") || "light"; } catch (e) { /* noop */ }
-    document.documentElement.setAttribute("data-theme", t);
-    $("btnTheme").addEventListener("click", () => {
-      const n = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", n);
-      try { localStorage.setItem("gauntlet-theme", n); } catch (e) { /* noop */ }
-    });
-  }
+  function initTheme() { /* theme.js, loaded in <head>, applies the saved theme and wires #btnTheme */ }
   const pct = (v) => (v == null ? "n/a" : Math.round(v * 100) + "%");
   const date = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "n/a");
 

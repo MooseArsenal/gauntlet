@@ -4,18 +4,10 @@
   const $ = (id) => document.getElementById(id);
   const STAFF = ["admin", "facilitator"];
   let me = null, cohorts = [], current = null, sessions = [];
-  function token() { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
+  function token() { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function toast(m) { const el = $("toast"); el.textContent = m; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => (el.hidden = true), 3000); }
-  function initTheme() {
-    let t = "light"; try { t = localStorage.getItem("gauntlet-theme") || "light"; } catch (e) { /* noop */ }
-    document.documentElement.setAttribute("data-theme", t);
-    $("btnTheme").addEventListener("click", () => {
-      const n = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", n);
-      try { localStorage.setItem("gauntlet-theme", n); } catch (e) { /* noop */ }
-    });
-  }
+  function initTheme() { /* theme.js, loaded in <head>, applies the saved theme and wires #btnTheme */ }
   async function api(path, method = "GET", body, raw = false) {
     const t = token(); const headers = t ? { Authorization: `Bearer ${t}` } : {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -38,7 +30,8 @@
     if (!code) return toast("Enter your class code.");
     try {
       const out = await api("/api/cohorts/enrol", "POST", { code, email: $("enEmail").value.trim(), password: $("enPass").value, name: $("enName").value.trim() });
-      try { localStorage.setItem("gauntlet-token", out.access_token); if (out.refresh_token) localStorage.setItem("gauntlet-refresh", out.refresh_token); } catch (e) { /* noop */ }
+      try { sessionStorage.setItem("gauntlet-token", out.access_token); if (out.refresh_token) sessionStorage.setItem("gauntlet-refresh", out.refresh_token); } catch (e) { /* noop */ }
+      if (window.GauntletSession) window.GauntletSession.publish();
       toast("Welcome. Taking you to your class…");
       setTimeout(() => { location.href = "/classroom.html"; }, 600);
     } catch (e) { toast(e.message); }

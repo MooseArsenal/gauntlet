@@ -28,9 +28,10 @@ USER gauntlet
 WORKDIR /srv/gauntlet/backend
 ENV GAUNTLET_ENV=production GAUNTLET_USE_ALEMBIC=1 GAUNTLET_SEED=0 \
     GAUNTLET_CORS_ORIGINS="" \
+    GAUNTLET_DATA_DIR=/srv/gauntlet/data \
     GAUNTLET_DB_URL=sqlite:////srv/gauntlet/data/gauntlet.db
 VOLUME ["/srv/gauntlet/data"]
-EXPOSE 8000
+EXPOSE 8020
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).status==200 else 1)"
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8020/api/health', timeout=2).status==200 else 1)"
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8020", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]

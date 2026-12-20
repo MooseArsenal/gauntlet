@@ -94,7 +94,8 @@ def _audit(action):
 @pytest.fixture(autouse=True)
 def _clean_llm_state(monkeypatch):
     """Each test starts with no provider, default limits and an empty quota."""
-    for var in ("GAUNTLET_LLM_PROVIDER", "GAUNTLET_LLM_API_KEY", "GAUNTLET_LLM_MODEL", "GAUNTLET_LLM_DAILY_CALLS",
+    for var in ("GAUNTLET_AI_ENABLED", "ANTHROPIC_API_KEY",
+                "GAUNTLET_LLM_PROVIDER", "GAUNTLET_LLM_API_KEY", "GAUNTLET_LLM_MODEL", "GAUNTLET_LLM_DAILY_CALLS",
                 "GAUNTLET_LLM_DAILY_TOKENS", "GAUNTLET_SHARE_INTEGRATIONS", "GAUNTLET_OPERATOR_ORGS"):
         monkeypatch.delenv(var, raising=False)
     yield
@@ -184,8 +185,8 @@ def test_real_sdk_accepts_the_request_and_we_read_usage(monkeypatch):
             "stop_reason": "end_turn", "stop_sequence": None,
             "usage": {"input_tokens": 11, "output_tokens": 7, "cache_read_input_tokens": 5}})
 
-    monkeypatch.setenv("GAUNTLET_LLM_PROVIDER", "anthropic")
-    monkeypatch.setenv("GAUNTLET_LLM_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("GAUNTLET_AI_ENABLED", "1")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
     monkeypatch.setattr(llm, "_client", lambda: anthropic.Anthropic(
         api_key="test-key-not-real", timeout=llm.timeout_sec(), max_retries=0,
         http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler))))
@@ -200,7 +201,7 @@ def test_real_sdk_accepts_the_request_and_we_read_usage(monkeypatch):
 
 
 def test_client_is_built_with_a_timeout_and_bounded_retries(monkeypatch):
-    monkeypatch.setenv("GAUNTLET_LLM_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
     monkeypatch.setenv("GAUNTLET_LLM_TIMEOUT_SEC", "12")
     client = llm._client()
     assert client.timeout == 12.0 and client.max_retries == 1

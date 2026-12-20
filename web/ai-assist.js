@@ -12,7 +12,7 @@
 (() => {
   "use strict";
 
-  const token = () => { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } };
+  const token = () => { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } };
 
   async function api(path, method = "GET", body) {
     const headers = { "Content-Type": "application/json" };
@@ -185,7 +185,7 @@
     say("");
     answers.forEach((a) => {
       const box = el("div");
-      box.style.borderTop = "1px solid var(--line, #bbb)"; box.style.padding = ".5rem 0";
+      box.style.borderTop = "1px solid var(--line-strong, #bbb)"; box.style.padding = ".5rem 0";
       box.appendChild(el("p", `${a.cell || "cell"} · answer #${a.seq}${a.score !== null && a.score !== undefined ? ` · score ${a.score}` : ""}`, "eyebrow"));
       box.appendChild(el("p", a.text));
       const host = el("div");

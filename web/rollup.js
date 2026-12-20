@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
 
   async function api(path) {
-    const t = (() => { try { return localStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } })();
+    const t = (() => { try { return sessionStorage.getItem("gauntlet-token") || ""; } catch (e) { return ""; } })();
     const res = await fetch(path, { headers: t ? { Authorization: `Bearer ${t}` } : {} });
     if (res.status === 401) { location.href = "/"; throw new Error("Sign in via the console."); }
     if (!res.ok) throw new Error(res.statusText);
@@ -14,15 +14,7 @@
     return String(s).replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-  function initTheme() {
-    let t = "dark"; try { t = localStorage.getItem("gauntlet-theme") || "light"; } catch (e) { /* noop */ }
-    document.documentElement.setAttribute("data-theme", t);
-    $("btnTheme").addEventListener("click", () => {
-      const n = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", n);
-      try { localStorage.setItem("gauntlet-theme", n); } catch (e) { /* noop */ }
-    });
-  }
+  function initTheme() { /* theme.js, loaded in <head>, applies the saved theme and wires #btnTheme */ }
 
   async function loadScenarios() {
     const scns = await api("/api/scenarios");

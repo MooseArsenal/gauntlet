@@ -24,12 +24,20 @@ AAR drafts; participants have no access.
 
 ## Turning it on, and off
 
-AI assist is **off** unless both of these are set:
+AI assist is **off** unless all three hold: the switch is on, a key is set,
+and the official `anthropic` Python SDK is installed (it is part of
+`requirements.txt` and the container image; there is no raw-HTTP fallback).
 
 ```
-GAUNTLET_LLM_PROVIDER=anthropic
-GAUNTLET_LLM_API_KEY=<your Anthropic API key>
+GAUNTLET_AI_ENABLED=1
+ANTHROPIC_API_KEY=<your Anthropic API key>
 ```
+
+Deployments configured before `GAUNTLET_AI_ENABLED` existed keep working:
+`GAUNTLET_LLM_PROVIDER=anthropic` with a key still turns it on (unless
+`GAUNTLET_AI_ENABLED` is set, which always wins), and `GAUNTLET_LLM_API_KEY` is
+still read when `ANTHROPIC_API_KEY` is empty. Each logs one deprecation warning
+naming the variable to use instead (never the value).
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -41,7 +49,7 @@ GAUNTLET_LLM_API_KEY=<your Anthropic API key>
 
 To disable it, do any one of:
 
-- unset `GAUNTLET_LLM_PROVIDER` or `GAUNTLET_LLM_API_KEY` (off for everyone);
+- set `GAUNTLET_AI_ENABLED=0`, or unset `ANTHROPIC_API_KEY` (off for everyone);
 - set `GAUNTLET_LLM_DAILY_CALLS=0` (configured, but no call is ever made);
 - set `GAUNTLET_AIRGAPPED=1` (every outbound connection is refused).
 

@@ -5,6 +5,14 @@ import tempfile
 _tmpdir = tempfile.mkdtemp(prefix="gauntlet-test-")
 os.environ["GAUNTLET_DB_URL"] = f"sqlite:///{_tmpdir}/test.db"
 os.environ["GAUNTLET_SEED"] = "1"
+# No network from tests: the ATT&CK index is the bundled snapshot only.
+os.environ["GAUNTLET_ATTACK_OFFLINE"] = "1"
+# ...and a developer's real provider key or AI switch never leaks into a test.
+for _var in ("ANTHROPIC_API_KEY", "GAUNTLET_AI_ENABLED", "GAUNTLET_LLM_PROVIDER", "GAUNTLET_LLM_API_KEY"):
+    os.environ.pop(_var, None)
+# Self-registration is off by default everywhere; nearly every test registers
+# its own organisation, so the suite opts in (the default has its own test).
+os.environ["GAUNTLET_ALLOW_REGISTRATION"] = "1"
 # Fast schema (create_all) instead of Alembic for the throwaway test DB.
 os.environ["GAUNTLET_USE_ALEMBIC"] = "0"
 # Existing domain tests run unauthenticated as the seeded default admin; the

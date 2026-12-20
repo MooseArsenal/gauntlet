@@ -2,6 +2,8 @@
 
 A strict Content-Security-Policy for the app and API; a relaxed one only for the
 interactive API docs (Swagger/ReDoc load from a CDN and use inline scripts).
+The console's fonts are bundled in web/fonts, so the app policy names no
+third-party origin at all.
 HSTS is sent only in production.
 """
 from __future__ import annotations
@@ -13,8 +15,8 @@ from .config import IS_PROD
 _APP_CSP = (
     "default-src 'self'; "
     "script-src 'self'; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    "font-src https://fonts.gstatic.com; "
+    "style-src 'self' 'unsafe-inline'; "
+    "font-src 'self'; "
     "img-src 'self' data:; "
     "connect-src 'self'; "
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"

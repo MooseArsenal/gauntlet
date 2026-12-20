@@ -24,6 +24,8 @@ Every outbound call passes `egress.guard()` first; in air-gapped mode it raises
 - **Improvement-tracker** push / status (Jira, ServiceNow)
 - **Range adapters** (Caldera, Atomic Red Team functional-mode execution)
 - **Webhook notifications**
+- **ATT&CK index refresh** (the background sync with MITRE's technique list;
+  the snapshot shipped with the release is used instead, see `docs/ATTACK.md`)
 
 The deterministic authoring and adjudication engines are unaffected, so the
 product remains fully usable offline — generation falls back to the built-in
