@@ -81,6 +81,40 @@ def _responses(session, inject_code: str | None = None) -> list:
             and (inject_code is None or (e.payload or {}).get("inject_code") == inject_code)]
 
 
+def grades(events) -> dict[int, float]:
+    """Facilitator-confirmed scores for free-text answers, keyed by the response
+    event's seq (the latest confirmation wins). A ``grade`` event is only ever
+    written by a facilitator's explicit action — an AI suggestion is not one."""
+    out: dict[int, float] = {}
+    for e in events:
+        if e.kind != "grade":
+            continue
+        p = e.payload or {}
+        try:
+            out[int(p["response_seq"])] = max(0.0, min(1.0, float(p["score"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def _scored(events, inject_code: str | None = None) -> list[dict]:
+    """Response payloads with their effective score: the option's deterministic
+    score when there is one, else a confirmed grade, else none."""
+    confirmed = grades(events)
+    rows = []
+    for e in events:
+        if e.kind != "response":
+            continue
+        p = dict(e.payload or {})
+        if inject_code is not None and p.get("inject_code") != inject_code:
+            continue
+        if p.get("score") is None and e.seq in confirmed:
+            p["score"], p["graded"] = confirmed[e.seq], True
+        p["seq"] = e.seq
+        rows.append(p)
+    return rows
+
+
 def _fired_at(session, inject_code: str):
     fired = [e for e in session.events if e.kind == "inject_fired" and e.ref == inject_code]
     return _aware(fired[-1].at) if fired else None
@@ -141,7 +175,7 @@ def tally(db: Session, session: models.Session, scenario: models.Scenario, injec
     inject = db.execute(select(models.Inject).where(
         models.Inject.scenario_id == scenario.id, models.Inject.code == code)).scalar_one_or_none()
     spec = spec_for(inject) if inject else None
-    rows = [e.payload for e in _responses(session, code)]
+    rows = _scored(session.events, code)
     joined = db.execute(select(models.SessionJoin).where(models.SessionJoin.session_id == session.id)).scalars().all()
     expected = [j for j in joined if inject is None or visibility.is_control_cell(scenario, j.cell)
                 or visibility.inject_visible_to(inject.visible_to or [], j.cell)]
@@ -154,7 +188,8 @@ def tally(db: Session, session: models.Session, scenario: models.Scenario, injec
     return {
         "inject_code": code, "spec": spec, "responses": len(rows), "expected": len(expected),
         "options": [{**o, "count": counts.get(o["key"], 0)} for o in (spec or {}).get("options", [])],
-        "free_text": [{"display_name": r.get("display_name"), "cell": r.get("cell"), "text": r["text"]} for r in rows if r.get("text")],
+        "free_text": [{"seq": r["seq"], "display_name": r.get("display_name"), "cell": r.get("cell"), "text": r["text"],
+                       "score": r.get("score"), "graded": bool(r.get("graded"))} for r in rows if r.get("text")],
         "responders": [{"display_name": r.get("display_name"), "cell": r.get("cell"), "option": r.get("option"),
                         "label": r.get("label"), "score": r.get("score"), "latency_sec": r.get("latency_sec")} for r in rows],
         "median_latency_sec": round(median(lat), 1) if lat else None,
@@ -165,8 +200,7 @@ def tally(db: Session, session: models.Session, scenario: models.Scenario, injec
 def participant_scores(db: Session, session: models.Session) -> list[dict]:
     """One row per person who answered anything: how many, how well, how fast."""
     per: dict[int, dict] = {}
-    for e in _responses(session):
-        p = e.payload or {}
+    for p in _scored(session.events):
         row = per.setdefault(p.get("user_id"), {"user_id": p.get("user_id"), "display_name": p.get("display_name"),
                                                  "cell": p.get("cell"), "responses": 0, "scores": [], "latencies": []})
         row["responses"] += 1
@@ -185,7 +219,7 @@ def participant_scores(db: Session, session: models.Session) -> list[dict]:
 
 def summary(events) -> dict:
     """Session-level roll-up for analytics, reports and the certificate."""
-    rows = [e.payload or {} for e in events if e.kind == "response"]
+    rows = _scored(events)
     sc = [r["score"] for r in rows if r.get("score") is not None]
     lat = [r["latency_sec"] for r in rows if r.get("latency_sec") is not None]
     return {"responses": len(rows), "responders": len({r.get("user_id") for r in rows}),

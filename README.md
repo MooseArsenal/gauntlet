@@ -134,7 +134,8 @@ Details and the packaging page: [`docs/LICENSING.md`](docs/LICENSING.md) and
 | `GAUNTLET_RANGE_ALLOWLIST` | — | Comma-separated hosts a real range may target (empty = block all) |
 | `GAUNTLET_CALDERA_URL` / `_API_KEY` | — | MITRE Caldera endpoint for live injects |
 | `GAUNTLET_ATOMIC_URL` / `_TOKEN` | — | Atomic Red Team runner endpoint for live injects |
-| `GAUNTLET_LLM_PROVIDER` / `_API_KEY` / `_MODEL` / `_BASE_URL` | — | Opt-in LLM for authoring assist (else a deterministic template) |
+| `GAUNTLET_LLM_PROVIDER` / `_API_KEY` / `_MODEL` / `_BASE_URL` | — / — / `claude-opus-5-5` / — | Opt-in AI assist (inject drafting, AAR draft, red-cell proposals, answer grading, free-text intake). Off unless provider and key are set; operator organisation only unless `GAUNTLET_SHARE_INTEGRATIONS=1`. What is sent: [`docs/AI_ASSIST.md`](docs/AI_ASSIST.md) |
+| `GAUNTLET_LLM_DAILY_CALLS` / `_DAILY_TOKENS` / `_TIMEOUT_SEC` | `200` / `2000000` / `90` | Per-organisation daily AI-assist quota (`0` calls = disabled) and the per-request timeout |
 
 ---
 | `GAUNTLET_ENV` | `dev` | `prod` turns on the production checks: pinned signing keys, RLS, no docs, strict config |
