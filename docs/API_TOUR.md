@@ -104,6 +104,29 @@ a "Compliance evidence & PDF" action; reports also export to PDF.
 It returns a **draft only** — nothing is persisted; the facilitator reviews it
 and adds it through the normal authoring endpoints. Facilitator-gated, audited.
 
+## AI assist (N1)
+
+Four more drafting features share the same model plumbing (`app/llm.py`:
+operator boundary, per-organisation daily quota, audit, untrusted-text
+framing, schema-constrained output, no tools). All are advisory:
+
+- `POST /api/ai/sessions/{id}/aar` — an after-action report draft in which
+  every claim cites timeline event ids; claims citing ids that are not real
+  events of that exercise are dropped. Stored as an editable draft
+  (`GET` the list, `PATCH /api/ai/aar/{draft_id}`, `DELETE`).
+- `POST /api/ai/sessions/{id}/red-cell` — a proposed next red-cell inject
+  built only from what its audience may already see; it enters the exercise
+  only through `POST /api/sessions/{id}/propose/accept`.
+- `POST /api/ai/sessions/{id}/grade` — a suggested score for a free-text
+  answer with per-criterion rationale; `…/grade/confirm` is the facilitator
+  recording a score. Deterministic keyword comparison is the fallback.
+- `POST /api/ai/environment/normalise` — pasted free text as an environment
+  draft to review and save through `POST /api/environments`.
+- `GET /api/ai/status` — availability and today's usage.
+
+What is sent to the provider, the quota and how to disable it:
+[`AI_ASSIST.md`](AI_ASSIST.md).
+
 ## Real range adapter (F7)
 
 Operational exercises can execute technical injects through a real range instead

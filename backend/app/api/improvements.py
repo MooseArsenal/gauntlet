@@ -119,6 +119,9 @@ def push_to_tracker(item_id: int, request: Request,
     if item.external_ref:
         raise HTTPException(status.HTTP_409_CONFLICT, "already pushed to a tracker")
     adapter = tracker.get_adapter()
+    if not isinstance(adapter, tracker.NullTracker):
+        from .. import instance
+        instance.require_integrations(db, user, "The issue-tracker integration")
     try:
         ref, url = adapter.create_issue(item.title, item.description, item.severity)
     except tracker.TrackerError as exc:

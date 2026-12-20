@@ -1,10 +1,11 @@
 """F8 — LLM-assisted authoring: deterministic template default, the defensive
-guardrail, and the config-gated provider path (HTTP mocked)."""
+guardrail, and the config-gated provider path (SDK client mocked)."""
 import pytest
 from fastapi.testclient import TestClient
 
 from app.authoring import assist
 from app.main import app
+from tests import llm_fake
 
 
 # --------------------------------------------------------------------------- #
@@ -31,61 +32,58 @@ def test_guardrail_blocks_offensive_briefs():
 
 
 # --------------------------------------------------------------------------- #
-# provider path (mocked) + fallback
+# provider path (SDK client mocked) + fallback
+#
+# The model is only ever called on behalf of a signed-in user, so these go
+# through the endpoint (the suite's default user is the operator org's admin).
 # --------------------------------------------------------------------------- #
-class _Resp:
-    def __init__(self, payload):
-        self._payload = payload
-
-    def raise_for_status(self):
-        return None
-
-    def json(self):
-        return self._payload
+_GOOD = {"title": "Custom inject", "channel": "email", "narrative": "A tailored event.",
+         "expected_actions": ["Triage"], "attack_techniques": ["T1566"]}
 
 
-def _enable_llm(monkeypatch):
-    monkeypatch.setenv("GAUNTLET_LLM_PROVIDER", "anthropic")
-    monkeypatch.setenv("GAUNTLET_LLM_API_KEY", "test-key")
+def _draft(client, **body):
+    r = client.post("/api/authoring/assist/inject", json=body)
+    assert r.status_code == 200, r.text
+    return r.json()
 
 
 def test_provider_used_when_configured(monkeypatch):
-    _enable_llm(monkeypatch)
-    import httpx
-    reply = {"content": [{"type": "text", "text":
-             '{"title":"Custom inject","channel":"email",'
-             '"narrative":"A tailored event.","expected_actions":["Triage"],'
-             '"attack_techniques":["T1566"]}'}]}
-    monkeypatch.setattr(httpx, "post", lambda *a, **k: _Resp(reply))
-    r = assist.generate_inject(phase="initial-access", org="Acme",
-                               asset={"code": "PC-1", "name": "PC"}, brief="phishing")
+    fake = llm_fake.install(monkeypatch, _GOOD)
+    with TestClient(app) as client:
+        r = _draft(client, phase="initial-access", brief="phishing")
     assert r["generator"] == "anthropic"
     assert r["inject"]["title"] == "Custom inject"
     assert r["inject"]["narrative"] == "A tailored event."
+    assert len(fake.calls) == 1 and "tools" not in fake.last
+    assert "phishing" in fake.user_text() and "phishing" not in fake.system_text()
 
 
 def test_provider_failure_falls_back_to_template(monkeypatch):
-    _enable_llm(monkeypatch)
-    import httpx
+    import anthropic
+    import httpx2
 
-    def _boom(*a, **k):
-        raise httpx.ConnectError("no route")
-
-    monkeypatch.setattr(httpx, "post", _boom)
-    r = assist.generate_inject(technique="T1566.001", org="Acme",
-                               asset={"code": "PC-1", "name": "PC"})
+    boom = anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
+    fake = llm_fake.install(monkeypatch, exc=boom)
+    with TestClient(app) as client:
+        r = _draft(client, technique="T1566.001")
+    assert len(fake.calls) == 1
     assert r["generator"] == "template"  # graceful fallback
     assert "T1566.001" in r["inject"]["attack_techniques"]
 
 
 def test_provider_bad_shape_falls_back(monkeypatch):
-    _enable_llm(monkeypatch)
-    import httpx
-    # Missing narrative -> unusable -> fallback.
-    monkeypatch.setattr(httpx, "post",
-                        lambda *a, **k: _Resp({"content": [{"type": "text", "text": '{"title":"x"}'}]}))
+    # Missing narrative -> fails the schema -> fallback.
+    llm_fake.install(monkeypatch, {"title": "x"})
+    with TestClient(app) as client:
+        assert _draft(client, phase="execution")["generator"] == "template"
+
+
+def test_no_model_call_without_a_signed_in_tenant(monkeypatch):
+    """Called with no user there is nobody to meter or audit, so even a fully
+    configured provider is not used."""
+    fake = llm_fake.install(monkeypatch, _GOOD)
     r = assist.generate_inject(phase="execution", org="Acme", asset={"code": "H", "name": "H"})
-    assert r["generator"] == "template"
+    assert r["generator"] == "template" and fake.calls == []
 
 
 # --------------------------------------------------------------------------- #

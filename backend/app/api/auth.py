@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 from .. import audit, delivery, models, oidc, schemas, security
 from ..audit import client_ip
 from ..config import (
-    LOGIN_ACCOUNT_MAX_ATTEMPTS, OIDC_ENABLED, REGISTER_MAX_PER_WINDOW, SIGNUP_CONFIRM_TTL_HOURS,
-    signup_confirmation_required,
+    ALLOW_REGISTRATION, IS_PROD, LOGIN_ACCOUNT_MAX_ATTEMPTS, OIDC_ENABLED, PUBLIC_URL,
+    REGISTER_MAX_PER_WINDOW, SIGNUP_CONFIRM_TTL_HOURS, signup_confirmation_required,
 )
 from ..database import get_db
 from ..security import (
@@ -64,7 +64,9 @@ def _email_taken(db: Session, email: str) -> bool:
 # to its address before it can sign in, when the deployment requires it
 # --------------------------------------------------------------------------- #
 def _base_url(request: Request) -> str:
-    return f"{request.base_url.scheme}://{request.base_url.netloc}"
+    # The configured public URL when there is one: the Host header is the
+    # caller's to choose, and this link carries a sign-in token.
+    return PUBLIC_URL or f"{request.base_url.scheme}://{request.base_url.netloc}"
 
 
 def _confirmation_message(user: models.User, base_url: str) -> dict:
@@ -96,6 +98,11 @@ def register(payload: schemas.RegisterIn, request: Request, db: Session = Depend
     When the deployment requires sign-up confirmation the account is created
     unconfirmed, a link is emailed, and the response is 202 without tokens;
     ``POST /api/auth/confirm`` with the link's token signs the person in."""
+    if not ALLOW_REGISTRATION and db.execute(
+            select(func.count()).select_from(models.Organization)).scalar_one() > 0:
+        raise HTTPException(status.HTTP_403_FORBIDDEN,
+                            "self-service registration is disabled on this deployment; "
+                            "ask an administrator for an invitation")
     reg_key = f"reg|{client_ip(request)}"
     if throttle.retry_after(reg_key) > 0:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
@@ -393,14 +400,22 @@ def oidc_config():
     return {"enabled": OIDC_ENABLED}
 
 
+_OIDC_COOKIE = "gauntlet_oidc"
+
+
 @router.get("/oidc/login")
 def oidc_login():
     if not OIDC_ENABLED:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "SSO is not configured")
+    import secrets as _secrets
+    binder = _secrets.token_urlsafe(24)
     try:
-        return RedirectResponse(oidc.authorization_url(), status_code=302)
+        resp = RedirectResponse(oidc.authorization_url(binder), status_code=302)
     except oidc.OidcError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc))
+    resp.set_cookie(_OIDC_COOKIE, binder, max_age=600, httponly=True, samesite="lax",
+                    secure=IS_PROD, path="/api/auth/oidc")
+    return resp
 
 
 @router.get("/oidc/callback")
@@ -411,7 +426,7 @@ def oidc_callback(code: str = "", state: str = "", request: Request = None,
     if not code or not state:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "missing code or state")
     try:
-        claims = oidc.complete_login(code, state)
+        claims = oidc.complete_login(code, state, request.cookies.get(_OIDC_COOKIE) if request else None)
     except oidc.OidcError as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc))
     user = _sso_user(db, claims)

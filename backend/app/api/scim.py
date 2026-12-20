@@ -148,6 +148,8 @@ def _deactivate(db: Session, org: models.Organization, u: models.User) -> None:
         raise ScimError(409, "this is the organisation's only active admin", "mutability")
     u.is_active = False
     security.revoke_all_refresh(db, u.id)
+    from .. import partner
+    partner.disable_shadows(db, u)
 
 
 @router.get("/ServiceProviderConfig")

@@ -123,7 +123,7 @@ TENANT_TABLES = {
     "users", "refresh_tokens", "audit_logs", "environments", "scenarios", "sessions",
     "timeline_events", "observations", "reports", "improvement_items",
     "exercise_schedules", "custom_adversaries", "session_joins", "certificates", "attachments",
-    "cohorts", "cohort_members", "content_packs",
+    "cohorts", "cohort_members", "content_packs", "ai_drafts", "llm_usage",
 }
 
 
@@ -145,6 +145,8 @@ def _seed_everything(c, h, org_id, scn, sid):
     db.add(models.ContentPack(org_id=org_id, pack_id="p", kind="intel", name="p", version="1", digest="0" * 64))
     db.add(models.ExerciseSchedule(org_id=org_id, scenario_id=scn, name="s",
                                    next_run_at=datetime.now(timezone.utc)))
+    db.add(models.AiDraft(org_id=org_id, session_id=sid, kind="aar", content={"summary": []}))
+    db.add(models.LlmUsage(org_id=org_id, day="2026-01-01", calls=1))
     db.commit(); db.close()
 
 
