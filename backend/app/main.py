@@ -1,6 +1,7 @@
 """Gauntlet API + facilitator console host."""
 from __future__ import annotations
 
+import mimetypes
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -142,5 +143,8 @@ app.include_router(telemetry.router)
 app.include_router(ws.router)
 
 # Facilitator console (served last so it never shadows the API routes).
+# The bundled fonts must go out as font/woff2 on every platform: the response
+# carries nosniff, and Windows' registry often has no entry for .woff2.
+mimetypes.add_type("font/woff2", ".woff2")
 if WEB_DIR.exists():
     app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="console")

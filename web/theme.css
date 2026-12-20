@@ -1,83 +1,74 @@
-/* ── MooseArsenal shared theme (SiegeTower — commander's campaign map) ───
-   A light, battle-worn war-room table: clean map paper, topographic ink,
-   commander's terracotta route accent, survey teal, brass wax seals.
+/* Gauntlet: MooseArsenal suite theme ("commander's campaign map"), shared
+   with Siege Tower, Bulwark and Garrison. This file is the single
+   source of the palette and fonts: every page links it before styles.css, and
+   theme.js (in <head>) sets data-theme="dark" on <html> before first paint.
+   Other stylesheets reference tokens with var(--…) and never redeclare hex
+   values. Light is the default; dark is opt-in. */
 
-   This file is the single source of truth for the palette + fonts used
-   across MooseArsenal products (SiegeTower, Bulwark, Gauntlet). Consumers
-   should reference tokens via var(--…), never redeclare hex values inline.
-*/
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+/* Fonts are bundled (SIL Open Font License); nothing is fetched from a CDN.
+   Weights without a file of their own map to the nearest one that exists:
+   Plex Sans 500 -> 400 and 700/800 -> 600; Plex Mono 600/700 -> 500.
+   Fraunces is a variable font and covers every display weight. */
+@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-latin-opsz-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600 800; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
 
 :root {
   color-scheme: light;
 
-  /* ── Surfaces ───────────────────────────────────────────────── */
-  --ground:        #DED6C0;   /* page background — chart margin */
-  --ground-2:      #D2C9B2;   /* recessed tracks / bar rails */
-  --surface:       #F7F3EB;   /* map paper — panels, cards, dossiers */
-  --surface-2:     #ECE7DA;   /* elevated / hover surface */
-  --field:         #FBF7EF;   /* input fields */
+  /* ── Suite tokens (values fixed by the suite contract) ─────────── */
+  --ground: #DED6C0; --ground-2: #D2C9B2; --surface: #F7F3EB; --surface-2: #ECE7DA;
+  --ink: #20261E; --ink-soft: #464D42; --ink-faint: #79806F;
+  --line: #CBBFA4; --line-strong: #B4A788;
+  --accent: #B0472C; --accent-deep: #8C3620; --accent-weak: #F0E1D6; --accent-weak-2: #E7CDBD;
+  --azure: #3E6B72; --brass: #9A7B3A; --brass-weak: #E9DFC4;
+  --good: #3E7A5A; --warn: #B08814; --crit: #9C2B1B; --field: #FBF7EF;
+  --radius: 10px; --radius-sm: 7px; --radius-btn: 9px;
 
-  /* ── Ink (text) ─────────────────────────────────────────────── */
-  --ink:           #20261E;   /* topographic ink — body text */
-  --ink-soft:      #464D42;   /* secondary text */
-  --ink-faint:     #79806F;   /* muted / label text */
+  /* Severity scale: solid chip, white text, the same in light and dark. */
+  --sev-critical: #9C1F17; --sev-high: #C0392B; --sev-medium: #B9770E;
+  --sev-low: #1E7A46; --sev-info: #3E6B72; --sev-none: #7C6A55;
 
-  /* ── Rules & borders ────────────────────────────────────────── */
-  --line:          #CBBFA4;   /* hairline contour rule */
-  --line-strong:   #B4A788;   /* pronounced border */
+  /* ── Gauntlet's own names, all drawn from the tokens above ─────── */
+  --bg: var(--ground); --surface-3: var(--ground-2); --paper: var(--field);
+  --muted: var(--ink-faint);
+  --rule: var(--ink);                     /* hard ink rules and borders */
+  --accent-ink: var(--accent-deep);       /* the accent when used as text */
+  --accent-wash: var(--accent-weak);
+  --accent2: var(--accent); --accent2-ink: var(--accent-deep);   /* legacy names */
+  --on-accent: #FBF7EF;                   /* text on a filled accent */
+  --info: var(--azure);
+  --team-blue: var(--azure); --team-red: var(--crit);   /* blue cell / red cell */
+  --crit-wash: rgba(156,43,27,.10); --good-wash: rgba(62,122,90,.12);
+  --warn-wash: rgba(176,136,20,.12); --info-wash: rgba(62,107,114,.10);
+  --scrim: rgba(32,38,30,.55);
+  --grad-accent: var(--ink);
+  --shadow: 0 1px 2px rgba(36,42,34,.11), 0 12px 26px -14px rgba(36,42,34,.34);
+  --ink-shadow: 4px 4px 0 var(--rule);
+  --paper-rule: repeating-linear-gradient(0deg, rgba(36,42,34,.045) 0 1px, transparent 1px 28px);
+  --r: var(--radius-sm);
 
-  /* ── Primary accent (commander's terracotta) ────────────────── */
-  --accent:        #B0472C;   /* survey terracotta — primary action */
-  --accent-deep:   #8C3620;   /* pressed / active */
-  --accent-weak:   #F0E1D6;   /* soft wash — chip background */
-  --accent-weak-2: #E7CDBD;   /* medium wash */
-
-  /* ── Supporting accents ─────────────────────────────────────── */
-  --azure:         #3E6B72;   /* survey teal-blue — annotation / info */
-  --brass:         #9A7B3A;   /* legend marker */
-  --brass-weak:    #E9DFC4;   /* brass wash */
-
-  /* ── Semantic ───────────────────────────────────────────────── */
-  --good:          #3E7A5A;   /* survey green — success / LOW */
-  --warn:          #B08814;   /* survey ochre — warn / MEDIUM */
-  --crit:          #9C2B1B;   /* deep survey red — critical */
-
-  /* Severity washes — soft tints for use as backgrounds */
-  --sev-critical-wash: #F5D5D2;
-  --sev-high-wash:     #F0E1D6;
-  --sev-medium-wash:   #F0E9D9;
-  --sev-low-wash:      #DDECDF;
-  --sev-info-wash:     #DBE5E6;
-  --sev-pass-wash:     #E7EFE4;
-
-  /* ── Background patterns (grid + contour) ───────────────────── */
-  --contour:      rgba(62,107,114,.11);
-  --grid-minor:   rgba(36,42,34,.07);
-  --grid-major:   rgba(62,107,114,.20);
-
-  /* ── Shadow tokens ──────────────────────────────────────────── */
-  --shadow:       0 1px 2px rgba(36,42,34,.11), 0 12px 26px -14px rgba(36,42,34,.34);
-  --shadow-lift:  0 3px 7px rgba(36,42,34,.14), 0 24px 48px -20px rgba(36,42,34,.40);
-
-  /* ── Shape ──────────────────────────────────────────────────── */
-  --radius:    10px;
-  --radius-sm: 7px;
-  --maxw:      1200px;
-
-  /* ── Type system ────────────────────────────────────────────── */
-  --sans:    "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --body: var(--sans);
   --display: "Fraunces", Georgia, serif;
-  --mono:    "IBM Plex Mono", ui-monospace, monospace;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
 }
 
-/* Coordinate-grid background — apply .map-bg to a fixed positioned
-   element behind everything, or on body if you want it always on. */
-.map-bg {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background-image:
-    repeating-linear-gradient(0deg,  transparent 0 39px,  var(--grid-minor) 39px 40px),
-    repeating-linear-gradient(90deg, transparent 0 39px,  var(--grid-minor) 39px 40px),
-    repeating-linear-gradient(0deg,  transparent 0 199px, var(--grid-major) 199px 201px),
-    repeating-linear-gradient(90deg, transparent 0 199px, var(--grid-major) 199px 201px);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #12161A; --ground-2: #1B2026; --surface: #1E242B; --surface-2: #272E35;
+  --ink: #EAE6DA; --ink-soft: #B2B0A4; --ink-faint: #7E8578;
+  --line: #333B42; --line-strong: #465059;
+  --accent: #D06A4E; --accent-deep: #B0472C; --accent-weak: #2C211C; --accent-weak-2: #3A2A22;
+  --azure: #5FA0AB; --brass: #C6A25A; --brass-weak: #2E2A1E;
+  --good: #5AA37A; --warn: #D0A63A; --crit: #D2564A; --field: #12161A;
+
+  --accent-ink: var(--accent);            /* the lighter accent reads on dark surfaces */
+  --crit-wash: rgba(210,86,74,.16); --good-wash: rgba(90,163,122,.16);
+  --warn-wash: rgba(208,166,58,.16); --info-wash: rgba(95,160,171,.16);
+  --scrim: rgba(0,0,0,.62);
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 26px -14px rgba(0,0,0,.7);
+  --paper-rule: repeating-linear-gradient(0deg, rgba(234,230,218,.035) 0 1px, transparent 1px 28px);
 }

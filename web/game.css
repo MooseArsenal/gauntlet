@@ -1,26 +1,23 @@
 /* Game mode (L3): parchment, ink, a little gold. Same layout, different material. */
-html[data-mode="game"]{--display:"Cinzel","Bricolage Grotesque",serif;--sans:"Spectral","Public Sans",Georgia,serif;
-  --bg:#ECE7DA;--surface:#F7F3EB;--surface-2:#E9DFC4;--surface-3:#CBBFA4;--ink:#332B20;--ink-soft:#5C4E38;--muted:#8F8770;
-  --rule:#332B20;--line:#B4A788;--line-soft:#CBBFA4;--accent:#B08814;--accent-ink:#9A7B3A;--accent-wash:rgba(107,45,139,.10);
-  --accent2:#8C3620;--accent2-ink:#8C3620;--crit:#8C3620;--crit-wash:rgba(176,52,27,.12);--good:#3E7A5A;--good-wash:rgba(47,107,58,.14);
-  --warn:#B08814;--warn-wash:rgba(154,110,0,.14);--info:#B08814;--ink-shadow:5px 5px 0 #332B20;
+/* Colours are the suite tokens from theme.css in both light and dark; game
+   mode changes the material (heavier rules, a deeper ink shadow, brass
+   lettering), not the palette. */
+html[data-mode="game"]{--ink-shadow:5px 5px 0 var(--rule);
   --paper-rule:repeating-linear-gradient(0deg,rgba(43,31,20,.05) 0 1px,transparent 1px 30px)}
-html[data-mode="game"][data-theme="dark"]{--bg:#2A231A;--surface:#2A231A;--surface-2:#3D3327;--surface-3:#3D3327;--ink:#E9DFC4;--ink-soft:#CBBFA4;--muted:#B4A788;
-  --rule:#E9DFC4;--line:#5C4E38;--line-soft:#3D3327;--accent:#9A7B3A;--accent-ink:#E7CDBD;--accent2:#F08A62;--crit:#F08A62;--good:#7BB48D;--warn:#B08814;--ink-shadow:5px 5px 0 #E9DFC4}
-html[data-mode="game"] body{background-image:var(--paper-rule),radial-gradient(ellipse at top,rgba(255,250,235,.6),transparent 60%)}
+html[data-mode="game"][data-theme="dark"]{--paper-rule:repeating-linear-gradient(0deg,rgba(234,230,218,.04) 0 1px,transparent 1px 30px)}
+html[data-mode="game"]:not([data-theme="dark"]) body{background-image:var(--paper-rule),radial-gradient(ellipse at top,rgba(255,250,235,.6),transparent 60%)}
 html[data-mode="game"] .strip{background:var(--ink);color:var(--surface);letter-spacing:.14em}
 html[data-mode="game"] .brand b{font-family:var(--display);letter-spacing:.06em}
-html[data-mode="game"] .panel,html[data-mode="game"] .panel.scene,html[data-mode="game"] .panel.cell-scene,html[data-mode="game"] .dc{border:2px solid var(--rule);border-radius:6px;box-shadow:var(--ink-shadow);background:var(--surface)}
+html[data-mode="game"] .panel,html[data-mode="game"] .panel.scene,html[data-mode="game"] .panel.cell-scene,html[data-mode="game"] .dc{border:2px solid var(--rule);border-radius:var(--radius);box-shadow:var(--ink-shadow);background:var(--surface)}
 html[data-mode="game"] .panel.cell-scene::before,html[data-mode="game"] .panel.scene::before{content:"⚔";position:absolute;top:-.8rem;left:1rem;background:var(--surface);padding:0 .4rem;font-size:1.1rem}
 html[data-mode="game"] .panel.cell-scene,html[data-mode="game"] .panel.scene{position:relative}
 html[data-mode="game"] .dc-opt{border:2px solid var(--rule);border-radius:8px;background:linear-gradient(180deg,var(--surface) 0%,var(--surface-2) 100%);box-shadow:3px 3px 0 var(--rule);padding:.8rem .9rem;font-family:var(--sans);font-size:1.02rem}
 html[data-mode="game"] .dc-opt:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--rule)}
-html[data-mode="game"] .dc-key{border-radius:50%;width:1.6rem;height:1.6rem;display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border-color:var(--accent)}
+html[data-mode="game"] .dc-key{border-radius:50%;width:1.6rem;height:1.6rem;display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);border-color:var(--accent-deep)}
 html[data-mode="game"] .dc-prompt{font-family:var(--display);font-size:1.25rem}
-html[data-mode="game"] .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;border-radius:6px}
-html[data-mode="game"] .eyebrow{font-family:var(--display);letter-spacing:.14em;color:var(--accent)}
+html[data-mode="game"] .eyebrow{font-family:var(--display);letter-spacing:.14em;color:var(--brass)}
 html[data-mode="game"] .pill.running{transform:rotate(-2deg);border-color:var(--good);color:var(--good)}
-#btnGame.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#btnGame.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent-deep)}
 /* the die */
 .d20{display:flex;align-items:center;gap:.8rem;margin:.6rem 0;padding:.6rem .8rem;border:2px solid var(--rule);border-radius:8px;background:var(--surface-2)}
 .d20-face{width:56px;height:56px;flex:0 0 56px;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);background:var(--ink);color:var(--surface);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.4rem;animation:d20spin .7s ease-out}
@@ -29,9 +26,9 @@ html[data-mode="game"] .pill.running{transform:rotate(-2deg);border-color:var(--
 @keyframes d20spin{0%{transform:rotate(-540deg) scale(.4);opacity:0}70%{transform:rotate(20deg) scale(1.1);opacity:1}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.d20-face{animation:none}}
 /* the character sheet */
-.gm-sheet{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;align-items:center;border:2px solid var(--rule);border-radius:6px;padding:.7rem .9rem;margin-top:1rem;background:var(--surface)}
+.gm-sheet{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;align-items:center;border:2px solid var(--rule);border-radius:var(--radius);padding:.7rem .9rem;margin-top:1rem;background:var(--surface)}
 .gm-stat{display:flex;flex-direction:column;gap:.2rem}.gm-stat.wide{grid-column:1/-1}
-.gm-stat .k{font-family:var(--display);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.gm-stat .k{font-family:var(--display);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
 .gm-stat .v{font-family:var(--display);font-weight:800;font-size:2rem;line-height:1}
 .gm-bar{display:block;height:.7rem;border:1.5px solid var(--rule);border-radius:4px;background:var(--surface-2);overflow:hidden}
 .gm-bar span{display:block;height:100%;background:var(--accent)}.gm-bar.hp span{background:var(--good)}

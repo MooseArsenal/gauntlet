@@ -1,0 +1,4 @@
+Fraunces, IBM Plex Sans and IBM Plex Mono (latin subsets, woff2) are bundled
+under the SIL Open Font License 1.1: https://openfontlicense.org
+Fraunces (c) The Fraunces Project Authors. IBM Plex (c) IBM Corp.
+They are served from this origin; the console loads no font from a CDN.

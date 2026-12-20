@@ -64,6 +64,7 @@
     if (!b || !b.custom) return;
     document.querySelectorAll(".brand b").forEach((el) => { el.textContent = b.name; });
     if (b.accent) {
+      document.documentElement.style.setProperty("--accent", b.accent);
       document.documentElement.style.setProperty("--accent2", b.accent);
       document.documentElement.style.setProperty("--crit", b.accent);
     }

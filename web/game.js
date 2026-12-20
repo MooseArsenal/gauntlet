@@ -25,15 +25,8 @@
   function set(mode) {
     document.documentElement.setAttribute("data-mode", mode ? "game" : "");
     try { localStorage.setItem(KEY, mode ? "game" : ""); } catch (e) { /* noop */ }
-    if (mode) loadFonts();
     translate();
     document.querySelectorAll("#btnGame").forEach((b) => { b.classList.toggle("on", mode); b.title = mode ? "Back to exercise control" : "Game mode"; });
-  }
-  function loadFonts() {
-    if (document.getElementById("gameFonts")) return;
-    const l = document.createElement("link"); l.id = "gameFonts"; l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap";
-    document.head.appendChild(l);
   }
   // Exact-text replacement on labels; the original is kept on the node so it can be undone.
   function translate() {
