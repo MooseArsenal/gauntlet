@@ -218,7 +218,10 @@ def available(db: Session, user: models.User | None) -> bool:
 # --------------------------------------------------------------------------- #
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _LABEL = re.compile(r"[^a-z0-9_]+")
-_EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
+# The lookbehind makes a match start only at the beginning of a run of
+# local-part characters. Without it, a long run with no "@" is rescanned from
+# every position, which is quadratic in the length of the text.
+_EMAIL = re.compile(r"(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
 EMAIL_PLACEHOLDER = "[email address removed]"
 
 

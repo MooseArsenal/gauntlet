@@ -159,3 +159,17 @@ def test_unconfigured_channel_reports_itself():
         c.post(f"/api/sessions/{sid}/start", headers=ha)
         out = c.post(f"/api/sessions/{sid}/deliver", headers=ha, json={"channels": ["teams"]}).json()
         assert out["delivered"] is False and "not configured" in out["channels"]["teams"]["error"]
+
+
+def test_hostile_addresses_are_rejected_quickly():
+    """A crafted 'address' must not make validation or redaction crawl."""
+    import time
+    from app import delivery, llm
+
+    start = time.perf_counter()
+    assert delivery.valid_emails(["!@" + "!." * 200_000, "ok@example.org"]) == ["ok@example.org"]
+    text = "%" * 200_000 + " reach me at Jane.Doe+x@mail.example.org today"
+    assert llm.count_emails(text) == 1
+    assert "Jane.Doe" not in llm.redact_emails(text)
+    assert llm.redact_emails("a@b.co, c.d@e-f.org") == ", ".join([llm.EMAIL_PLACEHOLDER] * 2)
+    assert time.perf_counter() - start < 2.0

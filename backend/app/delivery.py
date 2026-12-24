@@ -36,6 +36,7 @@ from .timeline import append_event
 CHANNELS = ("email", "slack", "teams", "webhook")
 MAX_RECIPIENTS = 200
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MAX_EMAIL_LENGTH = 254
 
 
 def _env(name: str, default: str = "") -> str:
@@ -154,7 +155,9 @@ def valid_emails(values) -> list[str]:
     out = []
     for v in values or []:
         v = str(v).strip().lower()
-        if _EMAIL.match(v):
+        # 254 is the longest address SMTP allows; the cap also bounds the
+        # work the pattern can do on a hostile value.
+        if len(v) <= MAX_EMAIL_LENGTH and _EMAIL.match(v):
             out.append(v)
     return sorted(set(out))[:MAX_RECIPIENTS]
 
