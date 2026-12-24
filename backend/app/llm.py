@@ -219,16 +219,35 @@ def available(db: Session, user: models.User | None) -> bool:
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _LABEL = re.compile(r"[^a-z0-9_]+")
 _EMAIL_LOCAL = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._%+-")
-_EMAIL_DOMAIN = re.compile(r"[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
+_EMAIL_DOMAIN = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-")
 EMAIL_PLACEHOLDER = "[email address removed]"
+
+
+def _domain_end(text: str, pos: int) -> int:
+    """Index just past a domain starting at pos (label, then one or more
+    ".label"), or -1 when there is not one."""
+    n = len(text)
+    end = pos
+    while end < n and text[end] in _EMAIL_DOMAIN:
+        end += 1
+    if end == pos:
+        return -1
+    labels = 1
+    while end + 1 < n and text[end] == "." and text[end + 1] in _EMAIL_DOMAIN:
+        end += 1
+        while end < n and text[end] in _EMAIL_DOMAIN:
+            end += 1
+        labels += 1
+    return end if labels > 1 else -1
 
 
 def _email_spans(text: str) -> list[tuple[int, int]]:
     """Where the e-mail addresses are. Each "@" is taken in turn: the local
-    part is the run of allowed characters to its left, the domain is matched
-    to its right. A pattern over the whole address would rescan a long run of
-    local-part characters from every position, which is quadratic; here every
-    character is looked at a bounded number of times."""
+    part is the run of allowed characters to its left, the domain is two or
+    more dot-separated labels to its right. A pattern over the whole address
+    would rescan a long run of local-part characters from every position,
+    which is quadratic; here every character is looked at a bounded number
+    of times."""
     spans: list[tuple[int, int]] = []
     floor = 0  # end of the previous address; a local part cannot reach behind it
     at = text.find("@")
@@ -236,10 +255,10 @@ def _email_spans(text: str) -> list[tuple[int, int]]:
         start = at
         while start > floor and text[start - 1] in _EMAIL_LOCAL:
             start -= 1
-        domain = _EMAIL_DOMAIN.match(text, at + 1) if start < at else None
-        if domain:
-            spans.append((start, domain.end()))
-            floor = domain.end()
+        end = _domain_end(text, at + 1) if start < at else -1
+        if end != -1:
+            spans.append((start, end))
+            floor = end
             at = text.find("@", floor)
         else:
             at = text.find("@", at + 1)
