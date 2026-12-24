@@ -36,8 +36,17 @@ from .timeline import append_event
 
 CHANNELS = ("email", "slack", "teams", "webhook")
 MAX_RECIPIENTS = 200
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-MAX_EMAIL_LENGTH = 254
+MAX_EMAIL_LENGTH = 254  # the longest address SMTP allows
+
+
+def _looks_like_email(v: str) -> bool:
+    """One "@", no whitespace, something before it, and a dot inside what
+    follows. Written as plain string checks so the cost is linear in the
+    length of the value whatever it contains."""
+    if not v or len(v) > MAX_EMAIL_LENGTH or any(ch.isspace() for ch in v):
+        return False
+    local, at, domain = v.partition("@")
+    return bool(local) and bool(at) and "@" not in domain and "." in domain[1:-1]
 
 
 def _env(name: str, default: str = "") -> str:
@@ -182,9 +191,7 @@ def valid_emails(values) -> list[str]:
     out = []
     for v in values or []:
         v = str(v).strip().lower()
-        # 254 is the longest address SMTP allows; the cap also bounds the
-        # work the pattern can do on a hostile value.
-        if len(v) <= MAX_EMAIL_LENGTH and _EMAIL.match(v):
+        if _looks_like_email(v):
             out.append(v)
     return sorted(set(out))[:MAX_RECIPIENTS]
 

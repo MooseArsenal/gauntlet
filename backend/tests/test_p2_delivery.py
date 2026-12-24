@@ -205,3 +205,22 @@ def test_send_failures_do_not_echo_internal_details(monkeypatch):
     monkeypatch.setenv("GAUNTLET_SLACK_WEBHOOK", "https://hooks.corp.internal/abc")
     err = delivery.send_slack("s", "t")
     assert "could not connect" in err and "internal" not in err
+
+
+def test_email_scanning_matches_the_pattern_it_replaced():
+    """The scanner must redact exactly what the old pattern did."""
+    import random
+    import re
+    from app import delivery, llm
+
+    old = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
+    old_valid = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    rng = random.Random(7)
+    alphabet = "ab1.%+-_@@@. \n,;<>"
+    for _ in range(20000):
+        text = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 24)))
+        assert llm.redact_emails(text) == old.sub(llm.EMAIL_PLACEHOLDER, text), repr(text)
+        assert llm.count_emails(text) == len(old.findall(text)), repr(text)
+        v = text.strip().lower()
+        assert delivery._looks_like_email(v) == bool(old_valid.match(v)), repr(v)
+    assert not delivery._looks_like_email("a@" + "b" * 300 + ".org")
