@@ -20,6 +20,7 @@ Configuration::
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 import smtplib
@@ -82,9 +83,35 @@ def invite_message(session: models.Session, base_url: str, message: str = "") ->
     return {"subject": f"[Exercise] Join code for {session.name}", "text": "\n".join(lines)}
 
 
+log = logging.getLogger("gauntlet.delivery")
+
+
 # --------------------------------------------------------------------------- #
 # senders (each returns an error string, or "" on success)
 # --------------------------------------------------------------------------- #
+def _failure(exc: Exception, purpose: str) -> str:
+    """What the facilitator is told when a send fails.
+
+    The exception's own text can carry host names, addresses and server
+    banners from inside the network, so it goes to the server log only. The
+    caller gets a fixed sentence chosen by the kind of failure."""
+    log.warning("%s failed: %s: %s", purpose, type(exc).__name__, exc)
+    if isinstance(exc, egress.EgressBlocked):
+        return str(exc)  # our own wording; says the instance is air-gapped
+    if isinstance(exc, smtplib.SMTPAuthenticationError):
+        return "the mail server rejected the sign-in"
+    if isinstance(exc, smtplib.SMTPRecipientsRefused):
+        return "the mail server refused the recipients"
+    if isinstance(exc, smtplib.SMTPException):
+        return "the mail server reported an error"
+    name = type(exc).__name__
+    if isinstance(exc, TimeoutError) or "Timeout" in name:
+        return "the connection timed out"
+    if isinstance(exc, OSError) or name in ("ConnectError", "NetworkError"):
+        return "could not connect to the server"
+    return "the send failed; the server log has the details"
+
+
 def send_email(recipients: list[str], subject: str, text: str) -> str:
     host = _env("GAUNTLET_SMTP_HOST")
     if not host:
@@ -108,7 +135,7 @@ def send_email(recipients: list[str], subject: str, text: str) -> str:
             smtp.send_message(msg)
         return ""
     except Exception as e:  # noqa: BLE001 - delivery is best-effort and recorded
-        return str(e)[:200]
+        return _failure(e, "smtp delivery")
 
 
 def _post(url: str, payload: dict, purpose: str) -> str:
@@ -121,7 +148,7 @@ def _post(url: str, payload: dict, purpose: str) -> str:
         r = httpx.post(url, json=payload, timeout=8.0)
         return "" if r.status_code < 300 else f"HTTP {r.status_code}"
     except Exception as e:  # noqa: BLE001
-        return str(e)[:200]
+        return _failure(e, purpose)
 
 
 def send_slack(subject: str, text: str) -> str:

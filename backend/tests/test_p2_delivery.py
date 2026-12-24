@@ -173,3 +173,35 @@ def test_hostile_addresses_are_rejected_quickly():
     assert "Jane.Doe" not in llm.redact_emails(text)
     assert llm.redact_emails("a@b.co, c.d@e-f.org") == ", ".join([llm.EMAIL_PLACEHOLDER] * 2)
     assert time.perf_counter() - start < 2.0
+
+
+def test_send_failures_do_not_echo_internal_details(monkeypatch):
+    """A failed send tells the facilitator what kind of failure it was, never
+    the server's own words, which can name internal hosts."""
+    import smtplib
+    from app import delivery
+
+    monkeypatch.setenv("GAUNTLET_SMTP_HOST", "mail.corp.internal")
+    secret = "mail.corp.internal [10.20.30.40] banner xyzzy"
+
+    def boom(exc):
+        def _raise(*a, **k):
+            raise exc
+        return _raise
+
+    cases = [(smtplib.SMTPAuthenticationError(535, secret.encode()), "rejected the sign-in"),
+             (smtplib.SMTPServerDisconnected(secret), "reported an error"),
+             (ConnectionRefusedError(secret), "could not connect"),
+             (TimeoutError(secret), "timed out"),
+             (RuntimeError(secret), "server log")]
+    for exc, expected in cases:
+        monkeypatch.setattr(delivery.smtplib, "SMTP", boom(exc))
+        err = delivery.send_email(["a@example.org"], "s", "t")
+        assert expected in err, (exc, err)
+        assert "internal" not in err and "10.20.30.40" not in err and "xyzzy" not in err
+
+    import httpx
+    monkeypatch.setattr(httpx, "post", boom(httpx.ConnectError(secret)))
+    monkeypatch.setenv("GAUNTLET_SLACK_WEBHOOK", "https://hooks.corp.internal/abc")
+    err = delivery.send_slack("s", "t")
+    assert "could not connect" in err and "internal" not in err
