@@ -20,6 +20,7 @@ Configuration::
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 import smtplib
@@ -35,7 +36,17 @@ from .timeline import append_event
 
 CHANNELS = ("email", "slack", "teams", "webhook")
 MAX_RECIPIENTS = 200
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MAX_EMAIL_LENGTH = 254  # the longest address SMTP allows
+
+
+def _looks_like_email(v: str) -> bool:
+    """One "@", no whitespace, something before it, and a dot inside what
+    follows. Written as plain string checks so the cost is linear in the
+    length of the value whatever it contains."""
+    if not v or len(v) > MAX_EMAIL_LENGTH or any(ch.isspace() for ch in v):
+        return False
+    local, at, domain = v.partition("@")
+    return bool(local) and bool(at) and "@" not in domain and "." in domain[1:-1]
 
 
 def _env(name: str, default: str = "") -> str:
@@ -81,9 +92,35 @@ def invite_message(session: models.Session, base_url: str, message: str = "") ->
     return {"subject": f"[Exercise] Join code for {session.name}", "text": "\n".join(lines)}
 
 
+log = logging.getLogger("gauntlet.delivery")
+
+
 # --------------------------------------------------------------------------- #
 # senders (each returns an error string, or "" on success)
 # --------------------------------------------------------------------------- #
+def _failure(exc: Exception, purpose: str) -> str:
+    """What the facilitator is told when a send fails.
+
+    The exception's own text can carry host names, addresses and server
+    banners from inside the network, so it goes to the server log only. The
+    caller gets a fixed sentence chosen by the kind of failure."""
+    log.warning("%s failed: %s: %s", purpose, type(exc).__name__, exc)
+    if isinstance(exc, egress.EgressBlocked):
+        return str(exc)  # our own wording; says the instance is air-gapped
+    if isinstance(exc, smtplib.SMTPAuthenticationError):
+        return "the mail server rejected the sign-in"
+    if isinstance(exc, smtplib.SMTPRecipientsRefused):
+        return "the mail server refused the recipients"
+    if isinstance(exc, smtplib.SMTPException):
+        return "the mail server reported an error"
+    name = type(exc).__name__
+    if isinstance(exc, TimeoutError) or "Timeout" in name:
+        return "the connection timed out"
+    if isinstance(exc, OSError) or name in ("ConnectError", "NetworkError"):
+        return "could not connect to the server"
+    return "the send failed; the server log has the details"
+
+
 def send_email(recipients: list[str], subject: str, text: str) -> str:
     host = _env("GAUNTLET_SMTP_HOST")
     if not host:
@@ -107,7 +144,7 @@ def send_email(recipients: list[str], subject: str, text: str) -> str:
             smtp.send_message(msg)
         return ""
     except Exception as e:  # noqa: BLE001 - delivery is best-effort and recorded
-        return str(e)[:200]
+        return _failure(e, "smtp delivery")
 
 
 def _post(url: str, payload: dict, purpose: str) -> str:
@@ -120,7 +157,7 @@ def _post(url: str, payload: dict, purpose: str) -> str:
         r = httpx.post(url, json=payload, timeout=8.0)
         return "" if r.status_code < 300 else f"HTTP {r.status_code}"
     except Exception as e:  # noqa: BLE001
-        return str(e)[:200]
+        return _failure(e, purpose)
 
 
 def send_slack(subject: str, text: str) -> str:
@@ -154,7 +191,7 @@ def valid_emails(values) -> list[str]:
     out = []
     for v in values or []:
         v = str(v).strip().lower()
-        if _EMAIL.match(v):
+        if _looks_like_email(v):
             out.append(v)
     return sorted(set(out))[:MAX_RECIPIENTS]
 
