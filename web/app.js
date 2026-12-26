@@ -248,8 +248,18 @@
       $("emptySub").textContent = "Choose a scenario and start, or pick up a recent exercise.";
       $("setupForm").hidden = false;
     } else {
-      $("emptySub").textContent = "No scenarios yet. Build one on the right, or import a pack.";
+      $("emptySub").textContent = "No scenarios yet. Load the examples, build one on the right, or import a pack.";
+      $("setupForm").hidden = true;
     }
+    // Only people who can create scenarios are offered the examples, and only
+    // when nothing is hidden behind the archive toggle either.
+    const canBuild = currentUser && ["admin", "facilitator"].includes(currentUser.role);
+    let offerExamples = !scenarios.length && canBuild;
+    if (offerExamples) {
+      const all = await api("/api/scenarios?include_archived=1&limit=1");
+      offerExamples = !all.length;
+    }
+    $("examplesBlock").hidden = !offerExamples;
 
     const list = $("sessList");
     list.innerHTML = "";
@@ -1321,6 +1331,19 @@
     $("doorLearn").addEventListener("click", () => { location.href = "/solo.html"; });
     $("lnkDoors").addEventListener("click", (e) => { e.preventDefault(); try { localStorage.removeItem("gauntlet-door"); } catch (x) { /* noop */ } showDoors(); });
     $("btnStart").addEventListener("click", startNew);
+    $("btnExamples").addEventListener("click", async () => {
+      const btn = $("btnExamples");
+      btn.disabled = true;
+      try {
+        const made = await api("/api/scenarios/examples", "POST");
+        toast(`Loaded ${made.length} example scenarios.`);
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+      loadHome();
+    });
     $("btnGenerate").addEventListener("click", generateScenario);
     $("btnImportYaml").addEventListener("click", importYaml);
     { const b = $("btnImportCtep"); if (b) b.addEventListener("click", () => importCtep(false)); }
