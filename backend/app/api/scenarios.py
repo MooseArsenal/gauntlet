@@ -1,11 +1,11 @@
 """Scenario authoring — objectives, the narrative, and the MSEL of injects."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import models, scenario_io, schemas
+from .. import audit, models, scenario_io, schemas
 from ..config import MAX_INJECTS
 from ..database import get_db
 from ..security import require_staff, require_facilitator, scope_or_404
@@ -55,6 +55,38 @@ def create_scenario(
     db.commit()
     db.refresh(scenario)
     return scenario
+
+
+@router.post("/examples", response_model=list[schemas.ScenarioSummary], status_code=201)
+def load_examples(
+    request: Request,
+    user: models.User = Depends(require_facilitator),
+    db: Session = Depends(get_db),
+):
+    """Load the bundled example library into the caller's organisation.
+
+    A Docker install starts with GAUNTLET_SEED=0, so a new organisation opens
+    on an empty home screen. This gives it the same three runnable scenarios a
+    seeded checkout has, without the demo account. Only an organisation with no
+    scenarios at all (archived ones count) may load them, so it cannot be
+    pressed twice or used to pile copies into a working library.
+    """
+    has_any = db.execute(
+        select(models.Scenario.id)
+        .where(models.Scenario.org_id == user.org_id, models.Scenario.exercise_type != "solo")
+        .limit(1)
+    ).first()
+    if has_any:
+        raise HTTPException(409, "This organisation already has scenarios, so the examples were not loaded.")
+    from ..seed import provision_library
+
+    scenarios = provision_library(db, user.org_id)
+    audit.record(db, "scenario.examples.load", request=request, user=user,
+                 detail={"scenarios": len(scenarios)}, commit=False)
+    db.commit()
+    for sc in scenarios:
+        db.refresh(sc)
+    return scenarios
 
 
 @router.get("", response_model=list[schemas.ScenarioSummary])

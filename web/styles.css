@@ -512,3 +512,4 @@ table.grid tbody tr:hover{background:var(--surface-2)}
 .empty-card,.panel.scene,.panel.cell-scene,.terminal-note,.modal-card,.dc,.rp-scene,.solo-scene,.door,.side,.rc-verdict,.ruling,.detected-pop{border-radius:var(--radius)}
 .imp,.cert-verdict,.dc-opt,.dc-key,.scn,.asset,.chip,.env-tpl,.lic-feat,.tl-out,.delivery .dbody,.modal-card code,#demoHint code,.wz-chain .chip{border-radius:var(--radius-sm)}
 .cov-bar,.tcov .bar,.rs-bar,.rp-progress,.solo-progress,.rp-progress>span,.solo-progress>span,.alert-meter i{border-radius:4px;overflow:hidden}
+.examples{display:grid;gap:.6rem;justify-items:start}

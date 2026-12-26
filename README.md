@@ -49,6 +49,11 @@ cp .env.example .env            # set GAUNTLET_SECRET_KEY and POSTGRES_PASSWORD
 docker compose up -d --build    # app + Postgres, migrations run on start
 ```
 
+A deployment starts with no demo account and no scenarios. Register your
+organisation, then press **Load the examples** on the home screen to get three
+ready-made tabletops and their environments; the button goes away once the
+organisation has any scenario of its own.
+
 One process, one worker per container, TLS at your proxy. The production
 checklist, the air-gapped procedure and scaling notes are in
 [`docs/DEPLOY.md`](docs/DEPLOY.md); releases are tagged, published as
