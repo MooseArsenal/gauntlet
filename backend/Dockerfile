@@ -2,7 +2,7 @@
 # and OIDC state live in process memory, so run ONE worker per container and
 # scale by adding containers behind a sticky proxy (or move that state to a
 # shared store first). See docs/DEPLOY.md.
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 ARG GAUNTLET_VERSION=dev
 ARG GAUNTLET_REVISION=unknown
 LABEL org.opencontainers.image.title="Gauntlet" \
